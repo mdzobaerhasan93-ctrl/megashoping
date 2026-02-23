@@ -1,0 +1,87 @@
+import { Link } from "react-router-dom";
+import { ShoppingCart, Star } from "lucide-react";
+import { Product } from "@/types";
+import { useCart } from "@/context/CartContext";
+import { toast } from "sonner";
+
+interface ProductCardProps {
+  product: Product;
+}
+
+export default function ProductCard({ product }: ProductCardProps) {
+  const { addToCart } = useCart();
+  const discount = product.discountPrice
+    ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
+    : 0;
+
+  const handleAddToCart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    addToCart(product);
+    toast.success(`${product.name} added to cart!`);
+  };
+
+  return (
+    <Link
+      to={`/product/${product.slug}`}
+      className="group bg-card rounded-lg border border-border overflow-hidden shadow-card hover:shadow-hover transition-all duration-300 hover:-translate-y-1 flex flex-col"
+    >
+      {/* Image */}
+      <div className="relative aspect-square bg-muted overflow-hidden">
+        <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground font-display text-sm p-4 text-center">
+          {product.name}
+        </div>
+        {discount > 0 && (
+          <span className="absolute top-2 left-2 px-2 py-0.5 text-xs font-bold rounded bg-secondary text-secondary-foreground">
+            -{discount}%
+          </span>
+        )}
+        {product.stock === 0 && (
+          <div className="absolute inset-0 bg-foreground/50 flex items-center justify-center">
+            <span className="px-3 py-1 bg-card text-foreground rounded font-bold text-sm">
+              Out of Stock
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Details */}
+      <div className="p-3 flex flex-col flex-1">
+        <h3 className="text-sm font-medium text-foreground line-clamp-2 mb-1 group-hover:text-primary transition-colors">
+          {product.name}
+        </h3>
+
+        {/* Rating */}
+        <div className="flex items-center gap-1 mb-2">
+          <Star className="w-3.5 h-3.5 fill-accent text-accent" />
+          <span className="text-xs text-muted-foreground">
+            {product.rating} ({product.reviewCount})
+          </span>
+        </div>
+
+        {/* Price */}
+        <div className="mt-auto flex items-center justify-between">
+          <div>
+            {product.discountPrice ? (
+              <>
+                <span className="text-base font-bold text-primary">৳{product.discountPrice}</span>
+                <span className="text-xs text-muted-foreground line-through ml-1">৳{product.price}</span>
+              </>
+            ) : (
+              <span className="text-base font-bold text-foreground">৳{product.price}</span>
+            )}
+          </div>
+          {product.stock > 0 && (
+            <button
+              onClick={handleAddToCart}
+              className="p-2 rounded-full bg-gradient-primary text-primary-foreground hover:opacity-90 transition-opacity"
+              aria-label="Add to cart"
+            >
+              <ShoppingCart className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+}
