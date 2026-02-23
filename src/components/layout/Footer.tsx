@@ -1,0 +1,47 @@
+import { Link } from "react-router-dom";
+
+export default function Footer() {
+  return (
+    <footer className="bg-gradient-dark text-muted-foreground mt-12">
+      <div className="container py-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div>
+            <h3 className="text-lg font-display font-bold text-primary-foreground mb-3">
+              Mega Multi Shop
+            </h3>
+            <p className="text-sm leading-relaxed">
+              Bangladesh's premier multi-vendor marketplace. Quality products, best prices, fast delivery.
+            </p>
+          </div>
+          <div>
+            <h4 className="font-semibold text-primary-foreground mb-3">Quick Links</h4>
+            <ul className="space-y-2 text-sm">
+              <li><Link to="/products" className="hover:text-primary transition-colors">All Products</Link></li>
+              <li><Link to="/cart" className="hover:text-primary transition-colors">Cart</Link></li>
+              <li><Link to="/login" className="hover:text-primary transition-colors">My Account</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-semibold text-primary-foreground mb-3">Customer Service</h4>
+            <ul className="space-y-2 text-sm">
+              <li>📞 +880 1317 832 848</li>
+              <li>📞 018 3231 3998</li>
+              <li>📧 support@megamultishop.com</li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-semibold text-primary-foreground mb-3">Payment Methods</h4>
+            <div className="flex flex-wrap gap-2 text-sm">
+              <span className="px-3 py-1 rounded-full bg-muted/10 border border-muted/20">bKash</span>
+              <span className="px-3 py-1 rounded-full bg-muted/10 border border-muted/20">Nagad</span>
+              <span className="px-3 py-1 rounded-full bg-muted/10 border border-muted/20">COD</span>
+            </div>
+          </div>
+        </div>
+        <div className="border-t border-muted/20 mt-8 pt-6 text-center text-xs">
+          © 2026 Mega Multi Shop. All rights reserved.
+        </div>
+      </div>
+    </footer>
+  );
+}

@@ -1,0 +1,209 @@
+import { useState } from "react";
+import { useCart } from "@/context/CartContext";
+import { Link, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+
+type City = "dhaka" | "outside-dhaka";
+type PaymentMethod = "bkash" | "nagad" | "cod";
+
+export default function Checkout() {
+  const { items, subtotal, clearCart } = useCart();
+  const navigate = useNavigate();
+
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [city, setCity] = useState<City>("dhaka");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
+
+  const deliveryCharge = city === "dhaka" ? 100 : 150;
+  const total = subtotal + deliveryCharge;
+
+  if (items.length === 0) {
+    return (
+      <div className="container py-16 text-center">
+        <h1 className="text-2xl font-display font-bold mb-4">No items to checkout</h1>
+        <Link to="/products" className="text-primary hover:underline">Browse products</Link>
+      </div>
+    );
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!fullName.trim() || !phone.trim() || !address.trim()) {
+      toast.error("Please fill in all required fields");
+      return;
+    }
+
+    if (!/^01\d{9}$/.test(phone.replace(/\s/g, ""))) {
+      toast.error("Please enter a valid Bangladesh phone number");
+      return;
+    }
+
+    // Build WhatsApp message
+    const orderItems = items
+      .map((i) => `• ${i.product.name} x${i.quantity} = ৳${(i.product.discountPrice || i.product.price) * i.quantity}`)
+      .join("\n");
+
+    const message = `🛒 *New Order - Mega Multi Shop*\n\n` +
+      `👤 *Name:* ${fullName}\n` +
+      `📞 *Phone:* ${phone}\n` +
+      `📍 *Address:* ${address}\n` +
+      `🏙️ *City:* ${city === "dhaka" ? "Dhaka" : "Outside Dhaka"}\n` +
+      `💳 *Payment:* ${paymentMethod.toUpperCase()}\n\n` +
+      `📦 *Order Items:*\n${orderItems}\n\n` +
+      `💰 Subtotal: ৳${subtotal}\n` +
+      `🚚 Delivery: ৳${deliveryCharge}\n` +
+      `✅ *Total: ৳${total}*`;
+
+    const encodedMsg = encodeURIComponent(message);
+    const whatsappUrl = `https://wa.me/8801317832848?text=${encodedMsg}`;
+
+    window.open(whatsappUrl, "_blank");
+    toast.success("Order placed! Redirecting to WhatsApp...");
+    clearCart();
+    navigate("/");
+  };
+
+  return (
+    <div className="container py-6 max-w-3xl">
+      <h1 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-6">Checkout</h1>
+
+      <form onSubmit={handleSubmit} className="grid md:grid-cols-2 gap-6">
+        {/* Delivery info */}
+        <div className="space-y-4">
+          <h2 className="font-display font-bold text-foreground">Delivery Information</h2>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">Full Name *</label>
+            <input
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+              placeholder="Enter your full name"
+              required
+              maxLength={100}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">Phone Number *</label>
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+              placeholder="01XXXXXXXXX"
+              required
+              maxLength={11}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">Full Address *</label>
+            <textarea
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+              rows={3}
+              placeholder="Enter your full address"
+              required
+              maxLength={500}
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">City *</label>
+            <div className="flex gap-3">
+              {[
+                { value: "dhaka" as City, label: "Dhaka (৳100)" },
+                { value: "outside-dhaka" as City, label: "Outside Dhaka (৳150)" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setCity(opt.value)}
+                  className={`flex-1 py-2.5 px-3 rounded-lg text-sm font-medium border transition-colors ${
+                    city === opt.value
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border hover:border-primary"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">Payment Method *</label>
+            <div className="space-y-2">
+              {[
+                { value: "cod" as PaymentMethod, label: "💵 Cash on Delivery" },
+                { value: "bkash" as PaymentMethod, label: "📱 bKash" },
+                { value: "nagad" as PaymentMethod, label: "📱 Nagad" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setPaymentMethod(opt.value)}
+                  className={`w-full py-2.5 px-3 rounded-lg text-sm font-medium border text-left transition-colors ${
+                    paymentMethod === opt.value
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border hover:border-primary"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Order summary */}
+        <div>
+          <div className="bg-card rounded-lg border border-border p-5 sticky top-36">
+            <h2 className="font-display font-bold text-foreground mb-4">Order Summary</h2>
+
+            <div className="space-y-2 max-h-60 overflow-y-auto mb-4">
+              {items.map(({ product, quantity }) => (
+                <div key={product.id} className="flex justify-between text-sm">
+                  <span className="text-muted-foreground truncate mr-2">
+                    {product.name} x{quantity}
+                  </span>
+                  <span className="font-medium whitespace-nowrap">
+                    ৳{(product.discountPrice || product.price) * quantity}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="border-t border-border pt-3 space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Subtotal</span>
+                <span>৳{subtotal}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Delivery</span>
+                <span>৳{deliveryCharge}</span>
+              </div>
+              <div className="border-t border-border pt-2 flex justify-between font-bold text-lg">
+                <span>Total</span>
+                <span className="text-primary">৳{total}</span>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full mt-4 px-6 py-3 rounded-lg bg-gradient-primary text-primary-foreground font-bold text-sm hover:opacity-90 transition-opacity"
+            >
+              Place Order via WhatsApp
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}
