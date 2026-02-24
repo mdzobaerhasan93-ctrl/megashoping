@@ -1,23 +1,37 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ShoppingCart, Search, Menu, X, User, ChevronDown } from "lucide-react";
+import { ShoppingCart, Search, Menu, X, User, ChevronDown, LogOut, Shield, Users2 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import { categories } from "@/data/categories";
-import { Button } from "@/components/ui/button";
 
 export default function Header() {
   const { totalItems } = useCart();
+  const { user, isAdmin, isReseller, signOut } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [catDropdown, setCatDropdown] = useState(false);
+  const [userDropdown, setUserDropdown] = useState(false);
   const navigate = useNavigate();
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
+    const q = searchQuery.trim().toLowerCase();
+    if (q === "admin" && isAdmin) {
+      navigate("/admin");
+      setSearchQuery("");
+      return;
+    }
+    if (q) {
+      navigate(`/products?search=${encodeURIComponent(q)}`);
       setSearchQuery("");
     }
+  };
+
+  const handleLogout = async () => {
+    await signOut();
+    setUserDropdown(false);
+    navigate("/");
   };
 
   return (
@@ -28,10 +42,54 @@ export default function Header() {
           <span className="hidden sm:block">🚚 Free delivery on orders over ৳2000!</span>
           <span className="sm:hidden text-xs">🚚 Free delivery over ৳2000!</span>
           <div className="flex items-center gap-4">
-            <Link to="/login" className="flex items-center gap-1 hover:underline text-primary-foreground">
-              <User className="w-3.5 h-3.5" />
-              <span className="text-xs sm:text-sm">Login</span>
-            </Link>
+            {user ? (
+              <div className="relative">
+                <button
+                  onClick={() => setUserDropdown(!userDropdown)}
+                  className="flex items-center gap-1 hover:underline text-primary-foreground"
+                >
+                  <User className="w-3.5 h-3.5" />
+                  <span className="text-xs sm:text-sm truncate max-w-[100px]">{user.email?.split("@")[0]}</span>
+                  <ChevronDown className="w-3 h-3" />
+                </button>
+                {userDropdown && (
+                  <div className="absolute right-0 top-full mt-1 w-48 bg-card rounded-lg shadow-elevated border border-border py-1 z-50">
+                    <div className="px-3 py-2 border-b border-border">
+                      <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                    </div>
+                    {isAdmin && (
+                      <Link
+                        to="/admin"
+                        onClick={() => setUserDropdown(false)}
+                        className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                      >
+                        <Shield className="w-4 h-4" /> Admin Panel
+                      </Link>
+                    )}
+                    {isReseller && (
+                      <Link
+                        to="/reseller"
+                        onClick={() => setUserDropdown(false)}
+                        className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                      >
+                        <Users2 className="w-4 h-4" /> Reseller Panel
+                      </Link>
+                    )}
+                    <button
+                      onClick={handleLogout}
+                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-destructive hover:bg-muted transition-colors"
+                    >
+                      <LogOut className="w-4 h-4" /> Logout
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link to="/login" className="flex items-center gap-1 hover:underline text-primary-foreground">
+                <User className="w-3.5 h-3.5" />
+                <span className="text-xs sm:text-sm">Login</span>
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -39,45 +97,32 @@ export default function Header() {
       {/* Main header */}
       <div className="bg-card shadow-card">
         <div className="container flex items-center gap-4 py-3">
-          {/* Mobile menu toggle */}
-          <button
-            className="lg:hidden p-1"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          >
+          <button className="lg:hidden p-1" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
 
-          {/* Logo */}
           <Link to="/" className="flex-shrink-0">
             <h1 className="text-xl sm:text-2xl font-display font-extrabold text-gradient-primary">
               Mega Multi Shop
             </h1>
           </Link>
 
-          {/* Search bar */}
           <form onSubmit={handleSearch} className="flex-1 max-w-2xl hidden md:flex">
             <div className="relative w-full flex">
               <input
                 type="text"
-                placeholder="Search products..."
+                placeholder="Search products... (type 'Admin' for admin panel)"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-l-lg border-2 border-r-0 border-primary/30 bg-background text-foreground focus:outline-none focus:border-primary transition-colors"
               />
-              <button
-                type="submit"
-                className="px-5 bg-gradient-primary text-primary-foreground rounded-r-lg hover:opacity-90 transition-opacity"
-              >
+              <button type="submit" className="px-5 bg-gradient-primary text-primary-foreground rounded-r-lg hover:opacity-90 transition-opacity">
                 <Search className="w-5 h-5" />
               </button>
             </div>
           </form>
 
-          {/* Cart */}
-          <Link
-            to="/cart"
-            className="relative flex items-center gap-1 ml-auto md:ml-0"
-          >
+          <Link to="/cart" className="relative flex items-center gap-1 ml-auto md:ml-0">
             <ShoppingCart className="w-6 h-6 text-foreground" />
             {totalItems > 0 && (
               <span className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-secondary text-secondary-foreground text-xs flex items-center justify-center font-bold animate-pulse-glow">
@@ -87,7 +132,6 @@ export default function Header() {
           </Link>
         </div>
 
-        {/* Mobile search */}
         <form onSubmit={handleSearch} className="md:hidden px-4 pb-3">
           <div className="relative flex">
             <input
@@ -97,10 +141,7 @@ export default function Header() {
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full px-3 py-2 rounded-l-lg border-2 border-r-0 border-primary/30 bg-background text-foreground focus:outline-none focus:border-primary text-sm"
             />
-            <button
-              type="submit"
-              className="px-4 bg-gradient-primary text-primary-foreground rounded-r-lg"
-            >
+            <button type="submit" className="px-4 bg-gradient-primary text-primary-foreground rounded-r-lg">
               <Search className="w-4 h-4" />
             </button>
           </div>
@@ -111,22 +152,14 @@ export default function Header() {
       <nav className="bg-card border-b border-border hidden lg:block">
         <div className="container">
           <div className="flex items-center gap-1">
-            <div
-              className="relative"
-              onMouseEnter={() => setCatDropdown(true)}
-              onMouseLeave={() => setCatDropdown(false)}
-            >
+            <div className="relative" onMouseEnter={() => setCatDropdown(true)} onMouseLeave={() => setCatDropdown(false)}>
               <button className="flex items-center gap-1 px-4 py-2.5 text-sm font-medium text-foreground hover:text-primary transition-colors">
                 All Categories <ChevronDown className="w-3.5 h-3.5" />
               </button>
               {catDropdown && (
                 <div className="absolute top-full left-0 w-56 bg-card rounded-lg shadow-elevated border border-border py-2 z-50">
                   {categories.map((cat) => (
-                    <Link
-                      key={cat.id}
-                      to={`/products?category=${cat.slug}`}
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-muted transition-colors"
-                    >
+                    <Link key={cat.id} to={`/products?category=${cat.slug}`} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-muted transition-colors">
                       <span>{cat.icon}</span>
                       <span>{cat.name}</span>
                     </Link>
@@ -135,35 +168,22 @@ export default function Header() {
               )}
             </div>
             {categories.slice(0, 6).map((cat) => (
-              <Link
-                key={cat.id}
-                to={`/products?category=${cat.slug}`}
-                className="px-3 py-2.5 text-sm text-muted-foreground hover:text-primary transition-colors whitespace-nowrap"
-              >
+              <Link key={cat.id} to={`/products?category=${cat.slug}`} className="px-3 py-2.5 text-sm text-muted-foreground hover:text-primary transition-colors whitespace-nowrap">
                 {cat.name}
               </Link>
             ))}
-            <Link
-              to="/products"
-              className="px-3 py-2.5 text-sm font-medium text-primary hover:underline"
-            >
+            <Link to="/products" className="px-3 py-2.5 text-sm font-medium text-primary hover:underline">
               View All
             </Link>
           </div>
         </div>
       </nav>
 
-      {/* Mobile menu */}
       {mobileMenuOpen && (
         <div className="lg:hidden bg-card border-b border-border animate-slide-in-right">
           <div className="py-2">
             {categories.map((cat) => (
-              <Link
-                key={cat.id}
-                to={`/products?category=${cat.slug}`}
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-muted transition-colors"
-              >
+              <Link key={cat.id} to={`/products?category=${cat.slug}`} onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-muted transition-colors">
                 <span>{cat.icon}</span>
                 <span>{cat.name}</span>
               </Link>
