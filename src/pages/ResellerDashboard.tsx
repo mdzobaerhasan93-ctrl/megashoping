@@ -1,0 +1,183 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { Link2, DollarSign, ArrowDownCircle, LogOut, Copy } from "lucide-react";
+
+export default function ResellerDashboard() {
+  const navigate = useNavigate();
+  const { user, isReseller, loading, signOut } = useAuth();
+  const [commissions, setCommissions] = useState<any[]>([]);
+  const [withdrawals, setWithdrawals] = useState<any[]>([]);
+  const [totalEarned, setTotalEarned] = useState(0);
+  const [withdrawForm, setWithdrawForm] = useState({ amount: "", method: "bkash", details: "" });
+  const [showWithdraw, setShowWithdraw] = useState(false);
+
+  useEffect(() => {
+    if (!loading && (!user || !isReseller)) {
+      navigate("/");
+      toast.error("Reseller access required");
+    }
+  }, [loading, user, isReseller, navigate]);
+
+  useEffect(() => {
+    if (!user) return;
+    (async () => {
+      const [{ data: c }, { data: w }] = await Promise.all([
+        supabase.from("reseller_commissions").select("*").eq("reseller_id", user.id).order("created_at", { ascending: false }),
+        supabase.from("reseller_withdrawals").select("*").eq("reseller_id", user.id).order("requested_at", { ascending: false }),
+      ]);
+      if (c) { setCommissions(c); setTotalEarned(c.reduce((s: number, x: any) => s + Number(x.commission_amount), 0)); }
+      if (w) setWithdrawals(w);
+    })();
+  }, [user]);
+
+  if (loading || !isReseller) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+
+  const referralLink = `${window.location.origin}?ref=${user?.id?.slice(0, 8)}`;
+
+  const copyReferral = () => {
+    navigator.clipboard.writeText(referralLink);
+    toast.success("Referral link copied!");
+  };
+
+  const handleWithdraw = async () => {
+    const amount = Number(withdrawForm.amount);
+    if (!amount || amount <= 0) { toast.error("Enter a valid amount"); return; }
+    const { error } = await supabase.from("reseller_withdrawals").insert({
+      reseller_id: user!.id,
+      amount,
+      payment_method: withdrawForm.method,
+      payment_details: withdrawForm.details,
+    });
+    if (error) toast.error(error.message);
+    else {
+      toast.success("Withdrawal request submitted");
+      setShowWithdraw(false);
+      setWithdrawForm({ amount: "", method: "bkash", details: "" });
+      const { data } = await supabase.from("reseller_withdrawals").select("*").eq("reseller_id", user!.id).order("requested_at", { ascending: false });
+      if (data) setWithdrawals(data);
+    }
+  };
+
+  const totalWithdrawn = withdrawals.filter((w) => w.status === "paid").reduce((s: number, w: any) => s + Number(w.amount), 0);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="bg-gradient-primary text-primary-foreground">
+        <div className="container flex items-center justify-between py-4">
+          <div>
+            <h1 className="text-lg font-display font-bold">Reseller Dashboard</h1>
+            <p className="text-xs opacity-70">Mega Multi Shop</p>
+          </div>
+          <button onClick={() => { signOut(); navigate("/"); }} className="flex items-center gap-2 text-sm opacity-80 hover:opacity-100">
+            <LogOut className="w-4 h-4" /> Logout
+          </button>
+        </div>
+      </header>
+
+      <div className="container py-6 space-y-6">
+        {/* Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="bg-card rounded-lg border border-border p-5">
+            <DollarSign className="w-6 h-6 text-success mb-2" />
+            <p className="text-2xl font-bold text-foreground">৳{totalEarned.toLocaleString()}</p>
+            <p className="text-sm text-muted-foreground">Total Earned</p>
+          </div>
+          <div className="bg-card rounded-lg border border-border p-5">
+            <ArrowDownCircle className="w-6 h-6 text-primary mb-2" />
+            <p className="text-2xl font-bold text-foreground">৳{totalWithdrawn.toLocaleString()}</p>
+            <p className="text-sm text-muted-foreground">Total Withdrawn</p>
+          </div>
+          <div className="bg-card rounded-lg border border-border p-5">
+            <DollarSign className="w-6 h-6 text-accent mb-2" />
+            <p className="text-2xl font-bold text-foreground">৳{(totalEarned - totalWithdrawn).toLocaleString()}</p>
+            <p className="text-sm text-muted-foreground">Available Balance</p>
+          </div>
+        </div>
+
+        {/* Referral link */}
+        <div className="bg-card rounded-lg border border-border p-5">
+          <h2 className="font-display font-bold text-foreground mb-3 flex items-center gap-2"><Link2 className="w-5 h-5" /> Your Referral Link</h2>
+          <div className="flex gap-2">
+            <input value={referralLink} readOnly className="flex-1 px-3 py-2 rounded-lg border border-input bg-muted text-foreground text-sm" />
+            <button onClick={copyReferral} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium">
+              <Copy className="w-4 h-4" /> Copy
+            </button>
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">Share this link to earn 10% commission on every order!</p>
+        </div>
+
+        {/* Withdraw */}
+        <div className="bg-card rounded-lg border border-border p-5">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="font-display font-bold text-foreground">Withdrawals</h2>
+            <button onClick={() => setShowWithdraw(!showWithdraw)} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium">
+              Request Withdrawal
+            </button>
+          </div>
+          {showWithdraw && (
+            <div className="mb-4 p-4 bg-muted rounded-lg space-y-3">
+              <input
+                type="number"
+                placeholder="Amount (BDT)"
+                value={withdrawForm.amount}
+                onChange={(e) => setWithdrawForm({ ...withdrawForm, amount: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm"
+              />
+              <select
+                value={withdrawForm.method}
+                onChange={(e) => setWithdrawForm({ ...withdrawForm, method: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm"
+              >
+                <option value="bkash">bKash</option>
+                <option value="nagad">Nagad</option>
+                <option value="bank">Bank Transfer</option>
+              </select>
+              <input
+                placeholder="Payment details (account number)"
+                value={withdrawForm.details}
+                onChange={(e) => setWithdrawForm({ ...withdrawForm, details: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm"
+                maxLength={200}
+              />
+              <button onClick={handleWithdraw} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium">Submit</button>
+            </div>
+          )}
+          <div className="space-y-2">
+            {withdrawals.map((w) => (
+              <div key={w.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                <div>
+                  <p className="font-medium text-foreground text-sm">৳{w.amount}</p>
+                  <p className="text-xs text-muted-foreground">{new Date(w.requested_at).toLocaleDateString()} • {w.payment_method}</p>
+                </div>
+                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                  w.status === "paid" ? "bg-success/10 text-success" : w.status === "approved" ? "bg-info/10 text-info" : w.status === "rejected" ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning"
+                }`}>{w.status}</span>
+              </div>
+            ))}
+            {withdrawals.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No withdrawals yet</p>}
+          </div>
+        </div>
+
+        {/* Commission history */}
+        <div className="bg-card rounded-lg border border-border p-5">
+          <h2 className="font-display font-bold text-foreground mb-3">Commission History</h2>
+          <div className="space-y-2">
+            {commissions.map((c) => (
+              <div key={c.id} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                <div>
+                  <p className="font-medium text-foreground text-sm">৳{c.commission_amount}</p>
+                  <p className="text-xs text-muted-foreground">{new Date(c.created_at).toLocaleDateString()}</p>
+                </div>
+                <span className="text-xs text-success font-medium">Earned</span>
+              </div>
+            ))}
+            {commissions.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No commissions yet</p>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
