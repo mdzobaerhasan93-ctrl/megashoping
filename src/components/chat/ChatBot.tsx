@@ -7,6 +7,7 @@ type Msg = { role: "user" | "assistant"; content: string };
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 
 const QUICK_PROMPTS = [
+  { label: "🔍 Search Products", msg: "Show me available products" },
   { label: "🛒 Order Help", msg: "How can I track my order?" },
   { label: "🚚 Delivery Info", msg: "What are the delivery charges?" },
   { label: "💰 Reseller Program", msg: "Tell me about the reseller program" },
