@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 type City = "dhaka" | "outside-dhaka";
 type PaymentMethod = "bkash" | "nagad" | "cod";
 
 export default function Checkout() {
   const { items, subtotal, clearCart } = useCart();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState("");
@@ -15,6 +18,7 @@ export default function Checkout() {
   const [address, setAddress] = useState("");
   const [city, setCity] = useState<City>("dhaka");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
+  const [submitting, setSubmitting] = useState(false);
 
   const deliveryCharge = city === "dhaka" ? 100 : 150;
   const total = subtotal + deliveryCharge;
@@ -28,7 +32,7 @@ export default function Checkout() {
     );
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!fullName.trim() || !phone.trim() || !address.trim()) {
@@ -41,29 +45,70 @@ export default function Checkout() {
       return;
     }
 
-    // Build WhatsApp message
-    const orderItems = items
-      .map((i) => `• ${i.product.name} x${i.quantity} = ৳${(i.product.discountPrice || i.product.price) * i.quantity}`)
-      .join("\n");
+    setSubmitting(true);
 
-    const message = `🛒 *New Order - Mega Multi Shop*\n\n` +
-      `👤 *Name:* ${fullName}\n` +
-      `📞 *Phone:* ${phone}\n` +
-      `📍 *Address:* ${address}\n` +
-      `🏙️ *City:* ${city === "dhaka" ? "Dhaka" : "Outside Dhaka"}\n` +
-      `💳 *Payment:* ${paymentMethod.toUpperCase()}\n\n` +
-      `📦 *Order Items:*\n${orderItems}\n\n` +
-      `💰 Subtotal: ৳${subtotal}\n` +
-      `🚚 Delivery: ৳${deliveryCharge}\n` +
-      `✅ *Total: ৳${total}*`;
+    try {
+      // Save order to database
+      const { data: order, error: orderError } = await supabase
+        .from("orders")
+        .insert({
+          full_name: fullName.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+          city,
+          payment_method: paymentMethod,
+          subtotal,
+          delivery_charge: deliveryCharge,
+          total,
+          user_id: user?.id || null,
+        })
+        .select("id, tracking_id")
+        .single();
 
-    const encodedMsg = encodeURIComponent(message);
-    const whatsappUrl = `https://wa.me/8801317832848?text=${encodedMsg}`;
+      if (orderError) throw orderError;
 
-    window.open(whatsappUrl, "_blank");
-    toast.success("Order placed! Redirecting to WhatsApp...");
-    clearCart();
-    navigate("/");
+      // Save order items
+      const orderItems = items.map((item) => ({
+        order_id: order.id,
+        product_id: item.product.id,
+        product_name: item.product.name,
+        quantity: item.quantity,
+        price: (item.product.discountPrice || item.product.price) * item.quantity,
+      }));
+
+      const { error: itemsError } = await supabase.from("order_items").insert(orderItems);
+      if (itemsError) throw itemsError;
+
+      // Build WhatsApp message with tracking ID
+      const orderItemsText = items
+        .map((i) => `• ${i.product.name} x${i.quantity} = ৳${(i.product.discountPrice || i.product.price) * i.quantity}`)
+        .join("\n");
+
+      const message = `🛒 *New Order - Mega Multi Shop*\n\n` +
+        `🔖 *Tracking ID:* ${order.tracking_id}\n` +
+        `👤 *Name:* ${fullName}\n` +
+        `📞 *Phone:* ${phone}\n` +
+        `📍 *Address:* ${address}\n` +
+        `🏙️ *City:* ${city === "dhaka" ? "Dhaka" : "Outside Dhaka"}\n` +
+        `💳 *Payment:* ${paymentMethod.toUpperCase()}\n\n` +
+        `📦 *Order Items:*\n${orderItemsText}\n\n` +
+        `💰 Subtotal: ৳${subtotal}\n` +
+        `🚚 Delivery: ৳${deliveryCharge}\n` +
+        `✅ *Total: ৳${total}*`;
+
+      const encodedMsg = encodeURIComponent(message);
+      const whatsappUrl = `https://wa.me/8801317832848?text=${encodedMsg}`;
+
+      window.open(whatsappUrl, "_blank");
+      toast.success(`Order placed! Tracking ID: ${order.tracking_id}`);
+      clearCart();
+      navigate("/");
+    } catch (err: any) {
+      console.error("Order error:", err);
+      toast.error(err.message || "Failed to place order. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -197,9 +242,10 @@ export default function Checkout() {
 
             <button
               type="submit"
-              className="w-full mt-4 px-6 py-3 rounded-lg bg-gradient-primary text-primary-foreground font-bold text-sm hover:opacity-90 transition-opacity"
+              disabled={submitting}
+              className="w-full mt-4 px-6 py-3 rounded-lg bg-gradient-primary text-primary-foreground font-bold text-sm hover:opacity-90 transition-opacity disabled:opacity-50"
             >
-              Place Order via WhatsApp
+              {submitting ? "Placing Order..." : "Place Order via WhatsApp"}
             </button>
           </div>
         </div>

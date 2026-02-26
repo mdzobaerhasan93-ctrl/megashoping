@@ -312,6 +312,7 @@ function OrdersTab() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border bg-muted/50">
+              <th className="text-left p-3 font-medium text-muted-foreground">Tracking ID</th>
               <th className="text-left p-3 font-medium text-muted-foreground">Customer</th>
               <th className="text-left p-3 font-medium text-muted-foreground">Phone</th>
               <th className="text-left p-3 font-medium text-muted-foreground">Total</th>
@@ -323,6 +324,7 @@ function OrdersTab() {
           <tbody>
             {orders.map((o) => (
               <tr key={o.id} className="border-b border-border last:border-0">
+                <td className="p-3 font-mono text-xs text-primary">{o.tracking_id || "—"}</td>
                 <td className="p-3 font-medium text-foreground">{o.full_name}</td>
                 <td className="p-3 text-muted-foreground">{o.phone}</td>
                 <td className="p-3 font-medium">৳{o.total}</td>
@@ -350,7 +352,7 @@ function OrdersTab() {
               </tr>
             ))}
             {orders.length === 0 && (
-              <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">No orders yet</td></tr>
+              <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No orders yet</td></tr>
             )}
           </tbody>
         </table>

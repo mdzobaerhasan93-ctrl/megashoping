@@ -18,7 +18,9 @@ export default function Footer() {
             <ul className="space-y-2 text-sm">
               <li><Link to="/products" className="hover:text-primary transition-colors">All Products</Link></li>
               <li><Link to="/cart" className="hover:text-primary transition-colors">Cart</Link></li>
+              <li><Link to="/track-order" className="hover:text-primary transition-colors">Track Order</Link></li>
               <li><Link to="/login" className="hover:text-primary transition-colors">My Account</Link></li>
+              <li><Link to="/admin" className="hover:text-primary transition-colors text-xs opacity-60">Admin Panel</Link></li>
             </ul>
           </div>
           <div>

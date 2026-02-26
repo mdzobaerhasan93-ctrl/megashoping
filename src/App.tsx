@@ -17,6 +17,7 @@ import Login from "./pages/Login";
 import AdminDashboard from "./pages/AdminDashboard";
 import ResellerDashboard from "./pages/ResellerDashboard";
 import ResellerRegister from "./pages/ResellerRegister";
+import TrackOrder from "./pages/TrackOrder";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -49,6 +50,7 @@ const App = () => (
                         <Route path="/checkout" element={<Checkout />} />
                         <Route path="/login" element={<Login />} />
                         <Route path="/become-reseller" element={<ResellerRegister />} />
+                        <Route path="/track-order" element={<TrackOrder />} />
                         <Route path="*" element={<NotFound />} />
                       </Routes>
                     </main>
