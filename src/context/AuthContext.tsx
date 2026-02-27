@@ -8,6 +8,7 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  rolesLoaded: boolean;
   roles: AppRole[];
   isAdmin: boolean;
   isReseller: boolean;
@@ -25,6 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [roles, setRoles] = useState<AppRole[]>([]);
+  const [rolesLoaded, setRolesLoaded] = useState(false);
   const [profile, setProfile] = useState<{ full_name: string; phone: string; address: string } | null>(null);
 
   const fetchRoles = async (userId: string) => {
@@ -35,6 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (data) {
       setRoles(data.map((r: any) => r.role as AppRole));
     }
+    setRolesLoaded(true);
   };
 
   const fetchProfile = async (userId: string) => {
@@ -52,16 +55,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
+      (_event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
         if (session?.user) {
+          // Use setTimeout to avoid Supabase deadlock
           setTimeout(() => {
             fetchRoles(session.user.id);
             fetchProfile(session.user.id);
           }, 0);
         } else {
           setRoles([]);
+          setRolesLoaded(true);
           setProfile(null);
         }
         setLoading(false);
@@ -74,6 +79,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (session?.user) {
         fetchRoles(session.user.id);
         fetchProfile(session.user.id);
+      } else {
+        setRolesLoaded(true);
       }
       setLoading(false);
     });
@@ -110,7 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isReseller = roles.includes("reseller");
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, roles, isAdmin, isReseller, profile, signUp, signIn, signOut, refreshRoles }}>
+    <AuthContext.Provider value={{ user, session, loading, rolesLoaded, roles, isAdmin, isReseller, profile, signUp, signIn, signOut, refreshRoles }}>
       {children}
     </AuthContext.Provider>
   );

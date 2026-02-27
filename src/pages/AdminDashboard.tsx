@@ -9,17 +9,17 @@ type Tab = "dashboard" | "products" | "orders" | "banners" | "resellers";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const { user, isAdmin, loading, signOut } = useAuth();
+  const { user, isAdmin, loading, rolesLoaded, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState<Tab>("dashboard");
 
   useEffect(() => {
-    if (!loading && (!user || !isAdmin)) {
+    if (!loading && rolesLoaded && (!user || !isAdmin)) {
       navigate("/");
       toast.error("Admin access required");
     }
-  }, [loading, user, isAdmin, navigate]);
+  }, [loading, rolesLoaded, user, isAdmin, navigate]);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (loading || !rolesLoaded) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
   if (!isAdmin) return null;
 
   const handleLogout = async () => {
