@@ -116,7 +116,9 @@ function ProductsTab() {
   const [products, setProducts] = useState<any[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
-  const [form, setForm] = useState({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "", images: "" });
+  const [form, setForm] = useState({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "" });
+  const [imageFiles, setImageFiles] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
 
   const fetchProducts = async () => {
     const { data } = await supabase.from("products").select("*").order("created_at", { ascending: false }).limit(100);
@@ -126,9 +128,31 @@ function ProductsTab() {
   useEffect(() => { fetchProducts(); }, []);
 
   const resetForm = () => {
-    setForm({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "", images: "" });
+    setForm({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "" });
+    setImageFiles([]);
     setEditing(null);
     setShowForm(false);
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+    setUploading(true);
+    const promises = Array.from(files).map((file) => {
+      return new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.readAsDataURL(file);
+      });
+    });
+    Promise.all(promises).then((results) => {
+      setImageFiles((prev) => [...prev, ...results]);
+      setUploading(false);
+    });
+  };
+
+  const removeImage = (index: number) => {
+    setImageFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSave = async () => {
@@ -141,7 +165,7 @@ function ProductsTab() {
       stock: Number(form.stock) || 0,
       category: form.category,
       description: form.description,
-      images: form.images ? form.images.split(",").map((s: string) => s.trim()) : [],
+      images: imageFiles.length > 0 ? imageFiles : [],
     };
 
     if (editing) {
@@ -171,8 +195,8 @@ function ProductsTab() {
       stock: String(p.stock),
       category: p.category,
       description: p.description || "",
-      images: (p.images || []).join(", "),
     });
+    setImageFiles(p.images || []);
     setEditing(p);
     setShowForm(true);
   };
@@ -224,13 +248,26 @@ function ProductsTab() {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-muted-foreground mb-1">Image URLs (comma separated)</label>
-            <input
-              value={form.images}
-              onChange={(e) => setForm({ ...form, images: e.target.value })}
-              className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              maxLength={2000}
-            />
+            <label className="block text-xs font-medium text-muted-foreground mb-1">Product Images</label>
+            <div className="flex flex-wrap gap-3 mb-2">
+              {imageFiles.map((img, i) => (
+                <div key={i} className="relative w-20 h-20 rounded-lg border border-border overflow-hidden group">
+                  <img src={img} alt={`Product ${i + 1}`} className="w-full h-full object-cover" />
+                  <button
+                    onClick={() => removeImage(i)}
+                    className="absolute top-0.5 right-0.5 p-0.5 rounded-full bg-destructive text-destructive-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+              <label className="w-20 h-20 rounded-lg border-2 border-dashed border-border flex flex-col items-center justify-center cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors">
+                <Plus className="w-5 h-5 text-muted-foreground" />
+                <span className="text-[10px] text-muted-foreground mt-0.5">{uploading ? "..." : "Upload"}</span>
+                <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
+              </label>
+            </div>
+            <p className="text-xs text-muted-foreground">Upload product images (JPG, PNG). Multiple images supported.</p>
           </div>
           <button onClick={handleSave} className="px-6 py-2.5 rounded-lg bg-primary text-primary-foreground font-medium text-sm">
             {editing ? "Update" : "Create"} Product
@@ -242,6 +279,7 @@ function ProductsTab() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border bg-muted/50">
+              <th className="text-left p-3 font-medium text-muted-foreground">Image</th>
               <th className="text-left p-3 font-medium text-muted-foreground">Name</th>
               <th className="text-left p-3 font-medium text-muted-foreground">Category</th>
               <th className="text-left p-3 font-medium text-muted-foreground">Price</th>
@@ -252,6 +290,13 @@ function ProductsTab() {
           <tbody>
             {products.map((p) => (
               <tr key={p.id} className="border-b border-border last:border-0">
+                <td className="p-3">
+                  {p.images?.[0] ? (
+                    <img src={p.images[0]} alt={p.name} className="w-10 h-10 rounded object-cover" />
+                  ) : (
+                    <div className="w-10 h-10 rounded bg-muted flex items-center justify-center text-xs text-muted-foreground">—</div>
+                  )}
+                </td>
                 <td className="p-3 font-medium text-foreground">{p.name}</td>
                 <td className="p-3 text-muted-foreground">{p.category}</td>
                 <td className="p-3">
@@ -269,7 +314,7 @@ function ProductsTab() {
               </tr>
             ))}
             {products.length === 0 && (
-              <tr><td colSpan={5} className="p-8 text-center text-muted-foreground">No products yet</td></tr>
+              <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">No products yet</td></tr>
             )}
           </tbody>
         </table>

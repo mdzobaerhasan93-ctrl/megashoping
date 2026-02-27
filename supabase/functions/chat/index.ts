@@ -38,11 +38,18 @@ async function searchProducts(query: string) {
   const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const supabase = createClient(supabaseUrl, supabaseKey);
 
-  // Search by name or category using ilike
+  // Split query into individual words and search each
+  const words = query.split(/\s+/).filter((w: string) => w.length > 2);
+  const orConditions = words.flatMap((word: string) => [
+    `name.ilike.%${word}%`,
+    `category.ilike.%${word}%`,
+    `description.ilike.%${word}%`,
+  ]).join(",");
+
   const { data, error } = await supabase
     .from("products")
     .select("name, price, discount_price, category, stock, slug, description")
-    .or(`name.ilike.%${query}%,category.ilike.%${query}%,description.ilike.%${query}%`)
+    .or(orConditions)
     .limit(10);
 
   if (error) {

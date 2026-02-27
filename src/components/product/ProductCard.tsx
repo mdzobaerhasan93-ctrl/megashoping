@@ -28,9 +28,13 @@ export default function ProductCard({ product }: ProductCardProps) {
     >
       {/* Image */}
       <div className="relative aspect-square bg-muted overflow-hidden">
-        <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground font-display text-sm p-4 text-center">
-          {product.name}
-        </div>
+        {product.images && product.images.length > 0 && product.images[0] ? (
+          <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground font-display text-sm p-4 text-center">
+            {product.name}
+          </div>
+        )}
         {discount > 0 && (
           <span className="absolute top-2 left-2 px-2 py-0.5 text-xs font-bold rounded bg-secondary text-secondary-foreground">
             -{discount}%
