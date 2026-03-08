@@ -84,6 +84,76 @@ const Index = () => {
           ))}
         </div>
       </section>
+
+      {/* Dropshipping Features */}
+      <section className="container py-10">
+        <div className="text-center mb-8">
+          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2">
+            🚀 ড্রপশিপিং ও রিসেলিং প্ল্যাটফর্ম
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
+            কোন পূঁজি বা ইনভেস্টমেন্ট ছাড়াই ঘরে বসে হাজারো প্রোডাক্ট নিয়ে বিজনেস শুরু করুন
+          </p>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          {[
+            { icon: "💸", title: "ইনস্ট্যান্ট পেমেন্ট", desc: "ডেলিভারির সাথে সাথে বিকাশ/নগদে টাকা পান" },
+            { icon: "✅", title: "ভেরিফাইড প্রোডাক্ট", desc: "সকল প্রোডাক্ট কোয়ালিটি চেক করা" },
+            { icon: "📦", title: "ক্যাশ অন ডেলিভারি", desc: "সারাদেশে COD সুবিধা" },
+            { icon: "📸", title: "ছবি দিয়ে সার্চ", desc: "ছবি আপলোড করে প্রোডাক্ট খুঁজুন" },
+            { icon: "📞", title: "কল সেন্টার সাপোর্ট", desc: "যেকোনো সমস্যায় সরাসরি কল করুন" },
+            { icon: "🏷️", title: "আপনার ব্র্যান্ডে ডেলিভারি", desc: "আপনার শপের নামে ইনভয়েস ও প্যাকেজিং" },
+          ].map((f) => (
+            <div key={f.title} className="p-4 rounded-xl bg-card border border-border text-center shadow-card">
+              <span className="text-3xl block mb-2">{f.icon}</span>
+              <h3 className="font-semibold text-sm text-foreground mb-1">{f.title}</h3>
+              <p className="text-xs text-muted-foreground">{f.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section className="container py-10">
+        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground text-center mb-8">
+          📋 কিভাবে বিজনেস শুরু করবেন?
+        </h2>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          {[
+            { step: "১", text: "ফ্রি তে রেজিস্ট্রেশন করুন আপনার শপের নাম দিয়ে" },
+            { step: "২", text: "প্রোডাক্টের ছবি ও ডেসক্রিপশন ডাউনলোড করুন" },
+            { step: "৩", text: "২০০-৩০০ টাকা প্রফিট রেখে সেল করুন" },
+            { step: "৪", text: "অর্ডার প্লেস করুন কাস্টমারের নাম ঠিকানা দিয়ে" },
+            { step: "৫", text: "আমরা আপনার শপের নামে ডেলিভারি করব" },
+            { step: "৬", text: "ডেলিভারি হলেই প্রফিট পেয়ে যাবেন!" },
+          ].map((s) => (
+            <div key={s.step} className="flex items-start gap-3 p-4 rounded-xl bg-card border border-border shadow-card">
+              <span className="flex-shrink-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm">
+                {s.step}
+              </span>
+              <p className="text-sm text-foreground">{s.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Reseller CTA */}
+      <section className="container py-10">
+        <div className="bg-gradient-primary rounded-xl p-6 sm:p-10 text-center text-primary-foreground">
+          <h2 className="text-xl sm:text-3xl font-display font-extrabold mb-3">
+            🎯 আজই রিসেলার হিসেবে যোগ দিন!
+          </h2>
+          <p className="text-sm sm:text-base opacity-90 mb-5 max-w-xl mx-auto">
+            সম্পূর্ণ ফ্রি রেজিস্ট্রেশন। কোন ইনভেস্টমেন্ট নেই, কোন রিস্ক নেই। শুধু সেল করুন এবং প্রফিট নিন!
+          </p>
+          <Link
+            to="/reseller-register"
+            className="inline-block px-6 py-3 rounded-lg bg-accent text-accent-foreground font-bold text-sm hover:opacity-90 transition-opacity"
+          >
+            ফ্রি রেজিস্ট্রেশন করুন →
+          </Link>
+        </div>
+      </section>
     </div>
   );
 };
