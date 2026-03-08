@@ -41,61 +41,41 @@ export default function Header() {
         <div className="container flex items-center justify-between py-2 text-sm">
           <span className="hidden sm:block">🚚 Free delivery on orders over ৳2000!</span>
           <span className="sm:hidden text-xs">🚚 Free delivery over ৳2000!</span>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             {user ? (
-              <div className="relative">
-                <button
-                  onClick={() => setUserDropdown(!userDropdown)}
-                  className="flex items-center gap-1 hover:underline text-primary-foreground"
-                >
-                  <User className="w-3.5 h-3.5" />
-                  <span className="text-xs sm:text-sm truncate max-w-[100px]">{user.email?.split("@")[0]}</span>
-                  <ChevronDown className="w-3 h-3" />
-                </button>
-                {userDropdown && (
-                   <div className="absolute right-0 top-full mt-1 w-48 bg-card rounded-lg shadow-elevated border border-border py-1 z-50">
-                     <div className="px-3 py-2 border-b border-border">
-                       <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-                     </div>
-                     <Link
-                       to="/my-account"
-                       onClick={() => setUserDropdown(false)}
-                       className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
-                     >
-                       <User className="w-4 h-4" /> My Account
-                     </Link>
-                     {isAdmin && (
-                       <Link
-                         to="/admin"
-                         onClick={() => setUserDropdown(false)}
-                         className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
-                       >
-                         <Shield className="w-4 h-4" /> Admin Panel
-                       </Link>
-                    )}
-                    {isReseller && (
-                      <Link
-                        to="/reseller"
-                        onClick={() => setUserDropdown(false)}
-                        className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
-                      >
-                        <Users2 className="w-4 h-4" /> Reseller Panel
-                      </Link>
-                    )}
-                    <button
-                      onClick={handleLogout}
-                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-destructive hover:bg-muted transition-colors"
-                    >
-                      <LogOut className="w-4 h-4" /> Logout
-                    </button>
-                  </div>
+              <>
+                <Link to="/my-account" className="hover:underline text-primary-foreground text-xs sm:text-sm">
+                  My Account
+                </Link>
+                {isReseller && (
+                  <Link to="/reseller" className="hover:underline text-primary-foreground text-xs sm:text-sm">
+                    💰 Reseller
+                  </Link>
                 )}
-              </div>
+                {isAdmin && (
+                  <Link to="/admin" className="hover:underline text-primary-foreground text-xs sm:text-sm">
+                    🛡️ Admin
+                  </Link>
+                )}
+                <button
+                  onClick={handleLogout}
+                  className="hover:underline text-primary-foreground text-xs sm:text-sm"
+                >
+                  Logout
+                </button>
+              </>
             ) : (
-              <Link to="/login" className="flex items-center gap-1 hover:underline text-primary-foreground">
-                <User className="w-3.5 h-3.5" />
-                <span className="text-xs sm:text-sm">Login</span>
-              </Link>
+              <>
+                <Link to="/login" className="hover:underline text-primary-foreground text-xs sm:text-sm">
+                  Login
+                </Link>
+                <Link to="/login?tab=signup" className="hover:underline text-primary-foreground text-xs sm:text-sm">
+                  Sign Up
+                </Link>
+                <Link to="/become-reseller" className="hover:underline text-primary-foreground text-xs sm:text-sm font-semibold">
+                  💰 Become a Reseller
+                </Link>
+              </>
             )}
           </div>
         </div>
