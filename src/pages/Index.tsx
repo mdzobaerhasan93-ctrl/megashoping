@@ -2,10 +2,15 @@ import HeroBanner from "@/components/home/HeroBanner";
 import CategoryGrid from "@/components/home/CategoryGrid";
 import FeaturedProducts from "@/components/home/FeaturedProducts";
 import { Link } from "react-router-dom";
-import { products } from "@/data/products";
+import { useAllProducts } from "@/hooks/useProducts";
+import { useWishlist } from "@/hooks/useWishlist";
 import ProductCard from "@/components/product/ProductCard";
+import { Loader2 } from "lucide-react";
 
 const Index = () => {
+  const { products, loading } = useAllProducts();
+  const wishlist = useWishlist();
+
   const newArrivals = [...products]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 6);
@@ -36,11 +41,20 @@ const Index = () => {
         <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5">
           🆕 New Arrivals
         </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          {newArrivals.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        {loading ? (
+          <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+            {newArrivals.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                isWishlisted={wishlist.isInWishlist(product.id)}
+                onToggleWishlist={() => wishlist.toggleWishlist(product.id)}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Trust badges */}

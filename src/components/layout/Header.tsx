@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ShoppingCart, Search, Menu, X, User, ChevronDown, LogOut, Shield, Users2 } from "lucide-react";
+import { ShoppingCart, Search, Menu, X, User, ChevronDown, LogOut, Shield, Users2, Heart } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { categories } from "@/data/categories";
@@ -128,6 +128,12 @@ export default function Header() {
               </button>
             </div>
           </form>
+
+          {user && (
+            <Link to="/wishlist" className="relative flex items-center gap-1 ml-auto md:ml-0" title="Wishlist">
+              <Heart className="w-5 h-5 text-foreground" />
+            </Link>
+          )}
 
           <Link to="/cart" className="relative flex items-center gap-1 ml-auto md:ml-0">
             <ShoppingCart className="w-6 h-6 text-foreground" />

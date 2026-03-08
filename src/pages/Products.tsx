@@ -1,20 +1,35 @@
 import { useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import ProductCard from "@/components/product/ProductCard";
-import { products, searchProducts, getProductsByCategory } from "@/data/products";
 import { categories } from "@/data/categories";
-import { Link } from "react-router-dom";
+import { useAllProducts } from "@/hooks/useProducts";
+import { useWishlist } from "@/hooks/useWishlist";
+import { Loader2 } from "lucide-react";
 
 export default function Products() {
   const [searchParams] = useSearchParams();
   const search = searchParams.get("search") || "";
   const category = searchParams.get("category") || "";
+  const { products, loading } = useAllProducts();
+  const wishlist = useWishlist();
 
   const filteredProducts = useMemo(() => {
-    if (search) return searchProducts(search);
-    if (category) return getProductsByCategory(category);
-    return products.slice(0, 60);
-  }, [search, category]);
+    let result = products;
+    if (search) {
+      const q = search.toLowerCase();
+      result = result.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.id.toLowerCase().includes(q)
+      );
+    }
+    if (category) {
+      result = result.filter((p) => p.category === category);
+    }
+    return result;
+  }, [products, search, category]);
 
   const title = search
     ? `Search: "${search}"`
@@ -24,7 +39,6 @@ export default function Products() {
 
   return (
     <div className="container py-6">
-      {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
         <Link to="/" className="hover:text-primary">Home</Link>
         <span>/</span>
@@ -32,7 +46,6 @@ export default function Products() {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6">
-        {/* Sidebar */}
         <aside className="lg:w-56 flex-shrink-0">
           <div className="bg-card rounded-lg border border-border p-4 sticky top-36">
             <h3 className="font-display font-bold text-foreground mb-3">Categories</h3>
@@ -63,14 +76,17 @@ export default function Products() {
           </div>
         </aside>
 
-        {/* Products grid */}
         <div className="flex-1">
           <div className="flex items-center justify-between mb-4">
             <h1 className="text-xl sm:text-2xl font-display font-bold text-foreground">{title}</h1>
             <span className="text-sm text-muted-foreground">{filteredProducts.length} products</span>
           </div>
 
-          {filteredProducts.length === 0 ? (
+          {loading ? (
+            <div className="flex items-center justify-center py-16">
+              <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            </div>
+          ) : filteredProducts.length === 0 ? (
             <div className="text-center py-16">
               <p className="text-lg text-muted-foreground">No products found.</p>
               <Link to="/products" className="text-primary hover:underline mt-2 inline-block">View all products</Link>
@@ -78,7 +94,12 @@ export default function Products() {
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
               {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  isWishlisted={wishlist.isInWishlist(product.id)}
+                  onToggleWishlist={() => wishlist.toggleWishlist(product.id)}
+                />
               ))}
             </div>
           )}
