@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import { ArrowLeft } from "lucide-react";
 
 export default function Login() {
   const [searchParams] = useSearchParams();
@@ -49,6 +50,13 @@ export default function Login() {
 
   return (
     <div className="container py-16 max-w-md mx-auto">
+      <button
+        onClick={() => navigate(-1)}
+        className="mb-4 flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+      >
+        <ArrowLeft size={18} />
+        <span>Back</span>
+      </button>
       <div className="bg-card rounded-xl border border-border p-8 shadow-card">
         <h1 className="text-2xl font-display font-bold text-foreground text-center mb-2">
           {isSignUp ? "Create Account" : "Welcome Back"}
