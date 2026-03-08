@@ -4,9 +4,9 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Package, ShoppingCart, Users, DollarSign, LogOut, Image, UserCheck, Plus, Pencil, Trash2, X, Check, XCircle } from "lucide-react";
+import { Package, ShoppingCart, Users, DollarSign, LogOut, Image, UserCheck, Plus, Pencil, Trash2, X, Check, XCircle, Bell } from "lucide-react";
 
-type Tab = "dashboard" | "products" | "orders" | "banners" | "resellers";
+type Tab = "dashboard" | "products" | "orders" | "banners" | "resellers" | "notifications";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
