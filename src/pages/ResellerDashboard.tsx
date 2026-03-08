@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Link2, DollarSign, ArrowDownCircle, LogOut, Copy, TrendingUp, Package, Bell, ShoppingCart, BarChart3 } from "lucide-react";
+import { Link2, DollarSign, ArrowDownCircle, LogOut, Copy, TrendingUp, Package, Bell, ShoppingCart, BarChart3, Share2 } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
 
 interface TopProduct {
   product_name: string;
@@ -339,7 +340,72 @@ export default function ResellerDashboard() {
             </button>
           </div>
           <p className="text-xs text-muted-foreground mt-2">Share this link to earn 10% commission on every order!</p>
+          <div className="flex gap-2 mt-3">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`Mega Multi Shop এ শপিং করুন! আমার লিংক দিয়ে অর্ডার করুন: ${referralLink}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-600 text-white text-xs font-medium hover:bg-green-700 transition-colors"
+            >
+              <Share2 className="w-3.5 h-3.5" /> WhatsApp
+            </a>
+            <a
+              href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referralLink)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 transition-colors"
+            >
+              <Share2 className="w-3.5 h-3.5" /> Facebook
+            </a>
+          </div>
         </div>
+
+        {/* Sales Chart */}
+        {salesDetails.length > 0 && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Daily Sales Bar Chart */}
+            <div className="bg-card rounded-lg border border-border p-5">
+              <h2 className="font-display font-bold text-foreground mb-4 flex items-center gap-2">
+                <BarChart3 className="w-5 h-5 text-primary" /> দৈনিক বিক্রি (৳)
+              </h2>
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart data={(() => {
+                  const dailyMap = new Map<string, number>();
+                  salesDetails.forEach(s => {
+                    const date = s.order_date ? new Date(s.order_date).toLocaleDateString("bn-BD", { day: "numeric", month: "short" }) : "N/A";
+                    dailyMap.set(date, (dailyMap.get(date) || 0) + s.total);
+                  });
+                  return Array.from(dailyMap.entries()).map(([date, total]) => ({ date, total }));
+                })()}>
+                  <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip formatter={(value: number) => [`৳${value.toLocaleString()}`, "বিক্রি"]} />
+                  <Bar dataKey="total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* Commission Trend Line Chart */}
+            <div className="bg-card rounded-lg border border-border p-5">
+              <h2 className="font-display font-bold text-foreground mb-4 flex items-center gap-2">
+                <TrendingUp className="w-5 h-5 text-success" /> কমিশন ট্রেন্ড (৳)
+              </h2>
+              <ResponsiveContainer width="100%" height={280}>
+                <LineChart data={commissions.slice().reverse().map(c => ({
+                  date: new Date(c.created_at).toLocaleDateString("bn-BD", { day: "numeric", month: "short" }),
+                  amount: Number(c.commission_amount),
+                }))}>
+                  <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
+                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} />
+                  <Tooltip formatter={(value: number) => [`৳${value.toLocaleString()}`, "কমিশন"]} />
+                  <Line type="monotone" dataKey="amount" stroke="hsl(var(--success))" strokeWidth={2} dot={{ r: 4 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        )}
 
         {/* Top Selling Products */}
         <div className="bg-card rounded-lg border border-border p-5">
