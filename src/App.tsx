@@ -20,6 +20,8 @@ import ResellerRegister from "./pages/ResellerRegister";
 import TrackOrder from "./pages/TrackOrder";
 import MyAccount from "./pages/MyAccount";
 import Wishlist from "./pages/Wishlist";
+import AboutUs from "./pages/AboutUs";
+import ContactUs from "./pages/ContactUs";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
