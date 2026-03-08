@@ -373,6 +373,47 @@ export default function ResellerDashboard() {
           </div>
         </div>
 
+        {/* Detailed Sales Breakdown */}
+        <div className="bg-card rounded-lg border border-border p-5">
+          <h2 className="font-display font-bold text-foreground mb-3 flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-primary" /> বিক্রির বিস্তারিত তথ্য
+          </h2>
+          {salesDetails.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">তারিখ</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">পণ্যের নাম</th>
+                    <th className="text-center py-2 px-3 text-muted-foreground font-medium">পরিমাণ</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">দাম</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">মোট</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {salesDetails.map((sale, i) => (
+                    <tr key={`${sale.order_id}-${i}`} className="border-b border-border/50 hover:bg-muted/30">
+                      <td className="py-2 px-3 text-muted-foreground text-xs">
+                        {sale.order_date ? new Date(sale.order_date).toLocaleDateString("bn-BD") : "-"}
+                      </td>
+                      <td className="py-2 px-3 text-foreground font-medium">{sale.product_name}</td>
+                      <td className="py-2 px-3 text-center text-foreground">{sale.quantity}</td>
+                      <td className="py-2 px-3 text-right text-muted-foreground">৳{sale.price.toLocaleString()}</td>
+                      <td className="py-2 px-3 text-right text-success font-semibold">৳{sale.total.toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="text-center py-6">
+              <BarChart3 className="w-10 h-10 mx-auto text-muted-foreground/50 mb-2" />
+              <p className="text-sm text-muted-foreground">এখনও কোনো বিক্রি হয়নি</p>
+              <p className="text-xs text-muted-foreground mt-1">রেফারেল লিংক শেয়ার করে আয় শুরু করুন!</p>
+            </div>
+          )}
+        </div>
+
         {/* Withdraw */}
         <div className="bg-card rounded-lg border border-border p-5">
           <div className="flex items-center justify-between mb-3">
