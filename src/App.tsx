@@ -55,6 +55,7 @@ const App = () => (
                         <Route path="/become-reseller" element={<ResellerRegister />} />
                         <Route path="/track-order" element={<TrackOrder />} />
                         <Route path="/my-account" element={<MyAccount />} />
+                        <Route path="/wishlist" element={<Wishlist />} />
                         <Route path="*" element={<NotFound />} />
                       </Routes>
                     </main>

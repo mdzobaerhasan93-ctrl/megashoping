@@ -129,6 +129,12 @@ export default function Header() {
             </div>
           </form>
 
+          {user && (
+            <Link to="/wishlist" className="relative flex items-center gap-1 ml-auto md:ml-0" title="Wishlist">
+              <Heart className="w-5 h-5 text-foreground" />
+            </Link>
+          )}
+
           <Link to="/cart" className="relative flex items-center gap-1 ml-auto md:ml-0">
             <ShoppingCart className="w-6 h-6 text-foreground" />
             {totalItems > 0 && (
