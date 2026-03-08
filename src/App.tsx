@@ -19,6 +19,8 @@ import ResellerDashboard from "./pages/ResellerDashboard";
 import ResellerRegister from "./pages/ResellerRegister";
 import TrackOrder from "./pages/TrackOrder";
 import MyAccount from "./pages/MyAccount";
+import Wishlist from "./pages/Wishlist";
+import NotFound from "./pages/NotFound";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
