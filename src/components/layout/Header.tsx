@@ -53,18 +53,25 @@ export default function Header() {
                   <ChevronDown className="w-3 h-3" />
                 </button>
                 {userDropdown && (
-                  <div className="absolute right-0 top-full mt-1 w-48 bg-card rounded-lg shadow-elevated border border-border py-1 z-50">
-                    <div className="px-3 py-2 border-b border-border">
-                      <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-                    </div>
-                    {isAdmin && (
-                      <Link
-                        to="/admin"
-                        onClick={() => setUserDropdown(false)}
-                        className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
-                      >
-                        <Shield className="w-4 h-4" /> Admin Panel
-                      </Link>
+                   <div className="absolute right-0 top-full mt-1 w-48 bg-card rounded-lg shadow-elevated border border-border py-1 z-50">
+                     <div className="px-3 py-2 border-b border-border">
+                       <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                     </div>
+                     <Link
+                       to="/my-account"
+                       onClick={() => setUserDropdown(false)}
+                       className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                     >
+                       <User className="w-4 h-4" /> My Account
+                     </Link>
+                     {isAdmin && (
+                       <Link
+                         to="/admin"
+                         onClick={() => setUserDropdown(false)}
+                         className="flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                       >
+                         <Shield className="w-4 h-4" /> Admin Panel
+                       </Link>
                     )}
                     {isReseller && (
                       <Link
