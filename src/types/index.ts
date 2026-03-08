@@ -50,4 +50,12 @@ export type Category = {
   slug: string;
   icon: string;
   productCount: number;
+  subcategories?: Subcategory[];
+};
+
+export type Subcategory = {
+  id: string;
+  name: string;
+  slug: string;
+  productCount: number;
 };
