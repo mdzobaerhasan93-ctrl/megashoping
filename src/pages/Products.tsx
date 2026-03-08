@@ -41,6 +41,7 @@ export default function Products() {
 
   return (
     <div className="container py-6">
+      <BackButton />
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
         <Link to="/" className="hover:text-primary">Home</Link>
         <span>/</span>
