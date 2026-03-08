@@ -661,3 +661,124 @@ function ResellersTab() {
     </div>
   );
 }
+
+function NotificationsTab() {
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [stats, setStats] = useState({ total: 0, processed: 0, pending: 0 });
+
+  const fetchNotifications = async () => {
+    const { data } = await supabase
+      .from("commission_notifications")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (data) {
+      setNotifications(data);
+      setStats({
+        total: data.length,
+        processed: data.filter(n => n.processed).length,
+        pending: data.filter(n => !n.processed).length,
+      });
+    }
+  };
+
+  useEffect(() => { fetchNotifications(); }, []);
+
+  const markAsProcessed = async (id: string) => {
+    await supabase.from("commission_notifications").update({ processed: true }).eq("id", id);
+    toast.success("Marked as processed");
+    fetchNotifications();
+  };
+
+  const deleteNotification = async (id: string) => {
+    if (!confirm("Delete this notification?")) return;
+    await supabase.from("commission_notifications").delete().eq("id", id);
+    toast.success("Notification deleted");
+    fetchNotifications();
+  };
+
+  const markAllProcessed = async () => {
+    await supabase.from("commission_notifications").update({ processed: true }).eq("processed", false);
+    toast.success("All marked as processed");
+    fetchNotifications();
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-lg font-display font-bold text-foreground">Commission Notifications</h2>
+        {stats.pending > 0 && (
+          <button onClick={markAllProcessed} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium">
+            Mark All Processed
+          </button>
+        )}
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="bg-card rounded-lg border border-border p-4">
+          <p className="text-2xl font-bold text-foreground">{stats.total}</p>
+          <p className="text-sm text-muted-foreground">Total Notifications</p>
+        </div>
+        <div className="bg-card rounded-lg border border-border p-4">
+          <p className="text-2xl font-bold text-warning">{stats.pending}</p>
+          <p className="text-sm text-muted-foreground">Pending</p>
+        </div>
+        <div className="bg-card rounded-lg border border-border p-4">
+          <p className="text-2xl font-bold text-success">{stats.processed}</p>
+          <p className="text-sm text-muted-foreground">Processed</p>
+        </div>
+      </div>
+
+      {/* Notifications Table */}
+      <div className="bg-card border border-border rounded-lg overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border bg-muted/50">
+              <th className="text-left p-3 font-medium text-muted-foreground">Reseller</th>
+              <th className="text-left p-3 font-medium text-muted-foreground">Email</th>
+              <th className="text-left p-3 font-medium text-muted-foreground">Commission</th>
+              <th className="text-left p-3 font-medium text-muted-foreground">Order ID</th>
+              <th className="text-left p-3 font-medium text-muted-foreground">Status</th>
+              <th className="text-left p-3 font-medium text-muted-foreground">Date</th>
+              <th className="text-left p-3 font-medium text-muted-foreground">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {notifications.map((n) => (
+              <tr key={n.id} className={`border-b border-border last:border-0 ${!n.processed ? "bg-warning/5" : ""}`}>
+                <td className="p-3 text-foreground">
+                  <span className="font-medium">{n.reseller_name || "—"}</span>
+                  <br />
+                  <span className="text-xs text-muted-foreground font-mono">{n.reseller_id.slice(0, 8)}...</span>
+                </td>
+                <td className="p-3 text-muted-foreground text-xs">{n.reseller_email || "—"}</td>
+                <td className="p-3 font-medium text-success">৳{n.commission_amount}</td>
+                <td className="p-3 text-xs font-mono text-muted-foreground">{n.order_id ? n.order_id.slice(0, 8) + "..." : "—"}</td>
+                <td className="p-3">
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${n.processed ? "bg-success/10 text-success" : "bg-warning/10 text-warning"}`}>
+                    {n.processed ? "Processed" : "Pending"}
+                  </span>
+                </td>
+                <td className="p-3 text-muted-foreground text-xs">{new Date(n.created_at).toLocaleString()}</td>
+                <td className="p-3 flex gap-1">
+                  {!n.processed && (
+                    <button onClick={() => markAsProcessed(n.id)} className="p-1.5 rounded bg-success/10 text-success hover:bg-success/20" title="Mark Processed">
+                      <Check className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button onClick={() => deleteNotification(n.id)} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20" title="Delete">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </td>
+              </tr>
+            ))}
+            {notifications.length === 0 && (
+              <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No notifications yet</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
