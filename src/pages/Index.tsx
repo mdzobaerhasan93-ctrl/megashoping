@@ -86,16 +86,16 @@ const Index = () => {
       </section>
 
       {/* Dropshipping Features */}
-      <section className="container py-10">
-        <div className="text-center mb-8">
-          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2">
+      <section className="container py-8 sm:py-10">
+        <div className="text-center mb-6">
+          <h2 className="text-lg sm:text-2xl font-display font-bold text-foreground mb-2">
             🚀 ড্রপশিপিং ও রিসেলিং প্ল্যাটফর্ম
           </h2>
-          <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl mx-auto">
             কোন পূঁজি বা ইনভেস্টমেন্ট ছাড়াই ঘরে বসে হাজারো প্রোডাক্ট নিয়ে বিজনেস শুরু করুন
           </p>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
           {[
             { icon: "💸", title: "ইনস্ট্যান্ট পেমেন্ট", desc: "ডেলিভারির সাথে সাথে বিকাশ/নগদে টাকা পান" },
             { icon: "✅", title: "ভেরিফাইড প্রোডাক্ট", desc: "সকল প্রোডাক্ট কোয়ালিটি চেক করা" },
@@ -104,21 +104,21 @@ const Index = () => {
             { icon: "📞", title: "কল সেন্টার সাপোর্ট", desc: "যেকোনো সমস্যায় সরাসরি কল করুন" },
             { icon: "🏷️", title: "আপনার ব্র্যান্ডে ডেলিভারি", desc: "আপনার শপের নামে ইনভয়েস ও প্যাকেজিং" },
           ].map((f) => (
-            <div key={f.title} className="p-4 rounded-xl bg-card border border-border text-center shadow-card">
-              <span className="text-3xl block mb-2">{f.icon}</span>
-              <h3 className="font-semibold text-sm text-foreground mb-1">{f.title}</h3>
-              <p className="text-xs text-muted-foreground">{f.desc}</p>
+            <div key={f.title} className="p-3 sm:p-4 rounded-xl bg-card border border-border text-center shadow-card">
+              <span className="text-2xl sm:text-3xl block mb-2">{f.icon}</span>
+              <h3 className="font-semibold text-xs sm:text-sm text-foreground mb-1">{f.title}</h3>
+              <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* How it works */}
-      <section className="container py-10">
-        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground text-center mb-8">
+      <section className="container py-8 sm:py-10">
+        <h2 className="text-lg sm:text-2xl font-display font-bold text-foreground text-center mb-6">
           📋 কিভাবে বিজনেস শুরু করবেন?
         </h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
           {[
             { step: "১", text: "ফ্রি তে রেজিস্ট্রেশন করুন আপনার শপের নাম দিয়ে" },
             { step: "২", text: "প্রোডাক্টের ছবি ও ডেসক্রিপশন ডাউনলোড করুন" },
@@ -127,7 +127,7 @@ const Index = () => {
             { step: "৫", text: "আমরা আপনার শপের নামে ডেলিভারি করব" },
             { step: "৬", text: "ডেলিভারি হলেই প্রফিট পেয়ে যাবেন!" },
           ].map((s) => (
-            <div key={s.step} className="flex items-start gap-3 p-4 rounded-xl bg-card border border-border shadow-card">
+            <div key={s.step} className="flex items-start gap-3 p-3 sm:p-4 rounded-xl bg-card border border-border shadow-card">
               <span className="flex-shrink-0 w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-sm">
                 {s.step}
               </span>
@@ -138,17 +138,17 @@ const Index = () => {
       </section>
 
       {/* Reseller CTA */}
-      <section className="container py-10">
-        <div className="bg-gradient-primary rounded-xl p-6 sm:p-10 text-center text-primary-foreground">
-          <h2 className="text-xl sm:text-3xl font-display font-extrabold mb-3">
+      <section className="container py-8 sm:py-10">
+        <div className="bg-gradient-primary rounded-xl p-5 sm:p-10 text-center text-primary-foreground">
+          <h2 className="text-lg sm:text-3xl font-display font-extrabold mb-2">
             🎯 আজই রিসেলার হিসেবে যোগ দিন!
           </h2>
-          <p className="text-sm sm:text-base opacity-90 mb-5 max-w-xl mx-auto">
-            সম্পূর্ণ ফ্রি রেজিস্ট্রেশন। কোন ইনভেস্টমেন্ট নেই, কোন রিস্ক নেই। শুধু সেল করুন এবং প্রফিট নিন!
+          <p className="text-xs sm:text-base opacity-90 mb-4 max-w-xl mx-auto">
+            সম্পূর্ণ ফ্রি রেজিস্ট্রেশন। কোন ইনভেস্টমেন্ট নেই, কোন রিস্ক নেই।
           </p>
           <Link
             to="/reseller-register"
-            className="inline-block px-6 py-3 rounded-lg bg-accent text-accent-foreground font-bold text-sm hover:opacity-90 transition-opacity"
+            className="inline-block px-5 py-2.5 sm:px-6 sm:py-3 rounded-lg bg-accent text-accent-foreground font-bold text-sm hover:opacity-90 transition-opacity"
           >
             ফ্রি রেজিস্ট্রেশন করুন →
           </Link>
