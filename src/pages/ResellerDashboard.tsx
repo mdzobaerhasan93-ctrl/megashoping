@@ -340,6 +340,24 @@ export default function ResellerDashboard() {
             </button>
           </div>
           <p className="text-xs text-muted-foreground mt-2">Share this link to earn 10% commission on every order!</p>
+          <div className="flex gap-2 mt-3">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`Mega Multi Shop এ শপিং করুন! আমার লিংক দিয়ে অর্ডার করুন: ${referralLink}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-600 text-white text-xs font-medium hover:bg-green-700 transition-colors"
+            >
+              <Share2 className="w-3.5 h-3.5" /> WhatsApp
+            </a>
+            <a
+              href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referralLink)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 transition-colors"
+            >
+              <Share2 className="w-3.5 h-3.5" /> Facebook
+            </a>
+          </div>
         </div>
 
         {/* Top Selling Products */}
