@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Trash2, Minus, Plus, ShoppingCart } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import BackButton from "@/components/ui/BackButton";
 
 export default function Cart() {
   const { items, removeFromCart, updateQuantity, subtotal, totalItems } = useCart();
