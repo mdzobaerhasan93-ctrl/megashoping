@@ -128,6 +128,7 @@ export default function Checkout() {
 
   return (
     <div className="container py-6 max-w-3xl">
+      <BackButton />
       <h1 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-6">Checkout</h1>
 
       {referralCode && (

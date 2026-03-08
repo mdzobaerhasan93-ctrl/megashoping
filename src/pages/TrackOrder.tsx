@@ -46,6 +46,7 @@ export default function TrackOrder() {
 
   return (
     <div className="container py-8 max-w-2xl">
+      <BackButton />
       <div className="text-center mb-8">
         <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-2">
           📦 Track Your Order

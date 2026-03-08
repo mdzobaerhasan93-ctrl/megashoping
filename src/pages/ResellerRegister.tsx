@@ -110,6 +110,9 @@ export default function ResellerRegister() {
 
   return (
     <div className="min-h-screen">
+      <div className="container pt-6">
+        <BackButton />
+      </div>
       {/* Hero / Registration Card */}
       <section className="container py-8 sm:py-16">
         <div className="max-w-md mx-auto bg-card rounded-xl border border-border p-6 sm:p-8 shadow-card text-center">
