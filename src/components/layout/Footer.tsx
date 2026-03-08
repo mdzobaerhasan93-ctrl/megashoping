@@ -41,7 +41,7 @@ export default function Footer() {
           </div>
         </div>
         <div className="border-t border-muted/20 mt-8 pt-6 text-center text-xs">
-          © 2026 Mega Multi Shop. All rights reserved.
+          <Link to="/admin" className="hover:text-primary transition-colors cursor-pointer">©</Link> 2026 Mega Multi Shop. All rights reserved.
         </div>
       </div>
     </footer>
