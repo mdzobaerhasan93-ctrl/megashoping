@@ -1,10 +1,11 @@
 import { useParams, Link } from "react-router-dom";
-import { Star, ShoppingCart, Minus, Plus, ChevronLeft, Heart } from "lucide-react";
+import { Star, ShoppingCart, Minus, Plus, ChevronLeft, Heart, Share2, Copy, MessageCircle } from "lucide-react";
 import { useProductBySlug, useRelatedProducts } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import ProductCard from "@/components/product/ProductCard";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
@@ -12,9 +13,20 @@ export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { product, loading } = useProductBySlug(slug || "");
   const { addToCart } = useCart();
+  const { user, isReseller } = useAuth();
   const wishlist = useWishlist();
   const [qty, setQty] = useState(1);
+  const [showShareMenu, setShowShareMenu] = useState(false);
   const related = useRelatedProducts(product?.category || "", product?.id || "");
+
+  // Capture referral code from URL
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get("ref");
+    if (ref) {
+      localStorage.setItem("referralCode", ref);
+    }
+  }, []);
 
   if (loading) {
     return (
@@ -44,6 +56,33 @@ export default function ProductDetail() {
 
   const wishlisted = wishlist.isInWishlist(product.id);
 
+  // Generate affiliate link with referral code
+  const getAffiliateLink = () => {
+    const baseUrl = window.location.origin;
+    const refCode = user?.id?.slice(0, 8) || "";
+    return `${baseUrl}/product/${product.slug}?ref=${refCode}`;
+  };
+
+  const copyAffiliateLink = () => {
+    const link = getAffiliateLink();
+    navigator.clipboard.writeText(link);
+    toast.success("Affiliate link copied!");
+    setShowShareMenu(false);
+  };
+
+  const shareOnWhatsApp = () => {
+    const link = getAffiliateLink();
+    const text = `🛒 Check out this product!\n\n*${product.name}*\n💰 Price: ৳${product.discountPrice || product.price}\n\n${link}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+    setShowShareMenu(false);
+  };
+
+  const shareOnFacebook = () => {
+    const link = getAffiliateLink();
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`, "_blank");
+    setShowShareMenu(false);
+  };
+
   return (
     <div className="container py-6">
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
@@ -72,9 +111,53 @@ export default function ProductDetail() {
         </div>
 
         <div>
-          <h1 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2">
-            {product.name}
-          </h1>
+          <div className="flex items-start justify-between gap-2 mb-2">
+            <h1 className="text-xl sm:text-2xl font-display font-bold text-foreground">
+              {product.name}
+            </h1>
+            {/* Share/Affiliate Button */}
+            <div className="relative">
+              <button
+                onClick={() => setShowShareMenu(!showShareMenu)}
+                className="p-2 rounded-lg border border-border bg-card hover:bg-muted transition-colors"
+                title="Share product"
+              >
+                <Share2 className="w-5 h-5 text-muted-foreground" />
+              </button>
+              {showShareMenu && (
+                <div className="absolute right-0 top-full mt-1 w-56 bg-card rounded-lg shadow-elevated border border-border py-2 z-50">
+                  <div className="px-3 py-2 border-b border-border">
+                    <p className="text-xs font-semibold text-foreground">
+                      {isReseller ? "🎉 Share & Earn Commission!" : "Share this product"}
+                    </p>
+                    {isReseller && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Earn 10% on every order!
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    onClick={copyAffiliateLink}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                  >
+                    <Copy className="w-4 h-4" /> Copy Link
+                  </button>
+                  <button
+                    onClick={shareOnWhatsApp}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                  >
+                    <MessageCircle className="w-4 h-4" /> Share on WhatsApp
+                  </button>
+                  <button
+                    onClick={shareOnFacebook}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                  >
+                    <Share2 className="w-4 h-4" /> Share on Facebook
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
 
           <div className="flex items-center gap-2 mb-3">
             <div className="flex items-center gap-0.5">
