@@ -19,6 +19,15 @@ interface Notification {
   order_id: string | null;
 }
 
+interface SalesDetail {
+  order_id: string;
+  order_date: string;
+  product_name: string;
+  quantity: number;
+  price: number;
+  total: number;
+}
+
 export default function ResellerDashboard() {
   const navigate = useNavigate();
   const { user, isReseller, loading, signOut } = useAuth();
