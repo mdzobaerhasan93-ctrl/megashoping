@@ -34,6 +34,7 @@ export default function AdminDashboard() {
     { id: "orders" as Tab, label: "Orders", icon: ShoppingCart },
     { id: "banners" as Tab, label: "Banners", icon: Image },
     { id: "resellers" as Tab, label: "Resellers", icon: UserCheck },
+    { id: "notifications" as Tab, label: "Notifications", icon: Bell },
   ];
 
   return (
