@@ -34,7 +34,11 @@ export default function ResellerDashboard() {
   const [commissions, setCommissions] = useState<any[]>([]);
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
   const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
+  const [salesDetails, setSalesDetails] = useState<SalesDetail[]>([]);
   const [totalEarned, setTotalEarned] = useState(0);
+  const [totalOrders, setTotalOrders] = useState(0);
+  const [totalItemsSold, setTotalItemsSold] = useState(0);
+  const [totalSalesAmount, setTotalSalesAmount] = useState(0);
   const [withdrawForm, setWithdrawForm] = useState({ amount: "", method: "bkash", details: "" });
   const [showWithdraw, setShowWithdraw] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
