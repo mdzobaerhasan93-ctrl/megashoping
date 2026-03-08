@@ -147,7 +147,7 @@ const Index = () => {
             সম্পূর্ণ ফ্রি রেজিস্ট্রেশন। কোন ইনভেস্টমেন্ট নেই, কোন রিস্ক নেই।
           </p>
           <Link
-            to="/reseller-register"
+            to="/become-reseller"
             className="inline-block px-5 py-2.5 sm:px-6 sm:py-3 rounded-lg bg-accent text-accent-foreground font-bold text-sm hover:opacity-90 transition-opacity"
           >
             ফ্রি রেজিস্ট্রেশন করুন →
