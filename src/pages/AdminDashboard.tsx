@@ -77,6 +77,7 @@ export default function AdminDashboard() {
         {activeTab === "orders" && <OrdersTab />}
         {activeTab === "banners" && <BannersTab />}
         {activeTab === "resellers" && <ResellersTab />}
+        {activeTab === "notifications" && <NotificationsTab />}
       </div>
     </div>
   );

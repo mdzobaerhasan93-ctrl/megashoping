@@ -182,9 +182,72 @@ export default function ResellerDashboard() {
             <h1 className="text-lg font-display font-bold">Reseller Dashboard</h1>
             <p className="text-xs opacity-70">Mega Multi Shop</p>
           </div>
-          <button onClick={() => { signOut(); navigate("/"); }} className="flex items-center gap-2 text-sm opacity-80 hover:opacity-100">
-            <LogOut className="w-4 h-4" /> Logout
-          </button>
+          <div className="flex items-center gap-3">
+            {/* Notification Bell */}
+            <div className="relative">
+              <button
+                onClick={() => setShowNotifications(!showNotifications)}
+                className="relative p-2 rounded-full hover:bg-white/10 transition-colors"
+              >
+                <Bell className="w-5 h-5" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 w-5 h-5 bg-destructive text-destructive-foreground text-xs font-bold rounded-full flex items-center justify-center">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
+              </button>
+              
+              {/* Notifications Dropdown */}
+              {showNotifications && (
+                <div className="absolute right-0 top-12 w-80 bg-card border border-border rounded-lg shadow-xl z-50">
+                  <div className="flex items-center justify-between p-3 border-b border-border">
+                    <h3 className="font-semibold text-foreground text-sm">Notifications</h3>
+                    {unreadCount > 0 && (
+                      <button onClick={markAllAsRead} className="text-xs text-primary hover:underline">
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  <div className="max-h-80 overflow-y-auto">
+                    {notifications.length > 0 ? (
+                      notifications.map((n) => (
+                        <div
+                          key={n.id}
+                          className={`p-3 border-b border-border last:border-0 ${!n.processed ? "bg-primary/5" : ""}`}
+                        >
+                          <div className="flex items-start gap-2">
+                            <div className="w-8 h-8 rounded-full bg-success/10 flex items-center justify-center flex-shrink-0">
+                              <DollarSign className="w-4 h-4 text-success" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-foreground">
+                                Commission Earned: <span className="text-success">৳{n.commission_amount}</span>
+                              </p>
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                {new Date(n.created_at).toLocaleString("bn-BD")}
+                              </p>
+                            </div>
+                            {!n.processed && (
+                              <span className="w-2 h-2 rounded-full bg-primary flex-shrink-0 mt-1.5" />
+                            )}
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="p-6 text-center text-muted-foreground text-sm">
+                        <Bell className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                        No notifications yet
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+            
+            <button onClick={() => { signOut(); navigate("/"); }} className="flex items-center gap-2 text-sm opacity-80 hover:opacity-100">
+              <LogOut className="w-4 h-4" /> Logout
+            </button>
+          </div>
         </div>
       </header>
 
