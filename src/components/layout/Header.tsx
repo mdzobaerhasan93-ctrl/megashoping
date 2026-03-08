@@ -145,6 +145,9 @@ export default function Header() {
       <nav className="bg-card border-b border-border hidden lg:block">
         <div className="container">
           <div className="flex items-center gap-1">
+            <Link to="/" className="px-4 py-2.5 text-sm font-medium text-primary hover:underline">
+              🏠 Home
+            </Link>
             <div className="relative" onMouseEnter={() => setCatDropdown(true)} onMouseLeave={() => setCatDropdown(false)}>
               <button className="flex items-center gap-1 px-4 py-2.5 text-sm font-medium text-foreground hover:text-primary transition-colors">
                 All Categories <ChevronDown className="w-3.5 h-3.5" />
