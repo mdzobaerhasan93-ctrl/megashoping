@@ -6,6 +6,7 @@ import { useWishlist } from "@/hooks/useWishlist";
 import ProductCard from "@/components/product/ProductCard";
 import { Product } from "@/types";
 import { Heart, Loader2 } from "lucide-react";
+import BackButton from "@/components/ui/BackButton";
 
 export default function Wishlist() {
   const { user, loading: authLoading } = useAuth();
