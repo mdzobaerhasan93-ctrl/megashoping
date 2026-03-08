@@ -1,4 +1,5 @@
 import { Store, Truck, Shield, Users, Heart, CreditCard, Search, Phone, CheckCircle } from "lucide-react";
+import BackButton from "@/components/ui/BackButton";
 
 const steps = [
   { num: "১", text: "সম্পূর্ণ ফ্রি তে রেজিস্ট্রেশন করুন আমাদের প্ল্যাটফর্মে আপনার পেইজ অথবা শপ নাম দিয়ে।" },
