@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -47,7 +48,8 @@ const faqs = [
 ];
 
 export default function ResellerRegister() {
-  const { user } = useAuth();
+  const { user, refreshRoles } = useAuth();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -57,18 +59,33 @@ export default function ResellerRegister() {
       return;
     }
     setLoading(true);
-    const { error } = await supabase.from("reseller_registrations").insert({ user_id: user.id });
+    
+    // 1. Insert registration record
+    const { error } = await supabase.from("reseller_registrations").insert({ user_id: user.id, status: "approved" });
     if (error) {
       if (error.message.includes("duplicate") || error.code === "23505") {
-        toast.error("You already have a pending registration");
+        toast.error("আপনি ইতিমধ্যে রেজিস্ট্রেশন করেছেন");
       } else {
         toast.error(error.message);
       }
-    } else {
-      toast.success("Registration submitted! Awaiting admin approval.");
-      setSubmitted(true);
+      setLoading(false);
+      return;
     }
+    
+    // 2. Auto-assign reseller role
+    const { error: roleError } = await supabase.from("user_roles").insert({ user_id: user.id, role: "reseller" });
+    if (roleError && !roleError.message.includes("duplicate") && roleError.code !== "23505") {
+      toast.error(roleError.message);
+      setLoading(false);
+      return;
+    }
+    
+    // 3. Refresh roles in context and redirect to dashboard
+    await refreshRoles();
+    toast.success("🎉 রেজিস্ট্রেশন সফল! আপনার ড্যাশবোর্ডে যাচ্ছে...");
+    setSubmitted(true);
     setLoading(false);
+    navigate("/reseller");
   };
 
   if (!user) {
