@@ -5,6 +5,8 @@ import { categories } from "@/data/categories";
 import { useAllProducts } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
 import { Loader2 } from "lucide-react";
+import BackButton from "@/components/ui/BackButton";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 export default function Products() {
   const [searchParams] = useSearchParams();
