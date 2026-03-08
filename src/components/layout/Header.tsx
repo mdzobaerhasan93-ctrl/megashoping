@@ -145,6 +145,9 @@ export default function Header() {
       <nav className="bg-card border-b border-border hidden lg:block">
         <div className="container">
           <div className="flex items-center gap-1">
+            <Link to="/" className="px-4 py-2.5 text-sm font-medium text-primary hover:underline">
+              🏠 Home
+            </Link>
             <div className="relative" onMouseEnter={() => setCatDropdown(true)} onMouseLeave={() => setCatDropdown(false)}>
               <button className="flex items-center gap-1 px-4 py-2.5 text-sm font-medium text-foreground hover:text-primary transition-colors">
                 All Categories <ChevronDown className="w-3.5 h-3.5" />
@@ -175,6 +178,10 @@ export default function Header() {
       {mobileMenuOpen && (
         <div className="lg:hidden bg-card border-b border-border animate-slide-in-right">
           <div className="py-2">
+            <Link to="/" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-primary hover:bg-muted transition-colors">
+              <span>🏠</span>
+              <span>Home</span>
+            </Link>
             {categories.map((cat) => (
               <Link key={cat.id} to={`/products?category=${cat.slug}`} onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-muted transition-colors">
                 <span>{cat.icon}</span>
