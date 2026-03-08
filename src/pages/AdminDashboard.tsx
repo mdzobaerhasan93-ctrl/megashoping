@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { categories } from "@/data/categories";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
