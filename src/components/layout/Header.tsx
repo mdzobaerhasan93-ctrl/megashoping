@@ -178,6 +178,10 @@ export default function Header() {
       {mobileMenuOpen && (
         <div className="lg:hidden bg-card border-b border-border animate-slide-in-right">
           <div className="py-2">
+            <Link to="/" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-primary hover:bg-muted transition-colors">
+              <span>🏠</span>
+              <span>Home</span>
+            </Link>
             {categories.map((cat) => (
               <Link key={cat.id} to={`/products?category=${cat.slug}`} onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-muted transition-colors">
                 <span>{cat.icon}</span>
