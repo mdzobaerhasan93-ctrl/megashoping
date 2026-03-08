@@ -22,6 +22,9 @@ const features = [
 export default function AboutUs() {
   return (
     <div className="min-h-[60vh]">
+      <div className="container pt-6">
+        <BackButton />
+      </div>
       {/* Hero */}
       <section className="bg-gradient-primary text-primary-foreground py-16">
         <div className="container text-center">

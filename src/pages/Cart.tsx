@@ -24,6 +24,7 @@ export default function Cart() {
 
   return (
     <div className="container py-6">
+      <BackButton />
       <h1 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-6">
         Shopping Cart ({totalItems} items)
       </h1>

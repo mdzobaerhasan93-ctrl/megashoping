@@ -57,6 +57,7 @@ export default function Wishlist() {
 
   return (
     <div className="container py-8 max-w-5xl mx-auto">
+      <BackButton />
       <h1 className="text-2xl font-display font-bold text-foreground mb-6 flex items-center gap-2">
         <Heart className="w-6 h-6 text-destructive" /> My Wishlist
       </h1>
