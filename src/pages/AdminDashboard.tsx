@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { categories } from "@/data/categories";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -223,7 +224,6 @@ function ProductsTab() {
               { key: "price", label: "Price (BDT)", type: "number" },
               { key: "discount_price", label: "Discount Price", type: "number" },
               { key: "stock", label: "Stock", type: "number" },
-              { key: "category", label: "Category", type: "text" },
             ].map((f) => (
               <div key={f.key}>
                 <label className="block text-xs font-medium text-muted-foreground mb-1">{f.label}</label>
@@ -236,6 +236,19 @@ function ProductsTab() {
                 />
               </div>
             ))}
+            <div>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Category</label>
+              <select
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                <option value="">Select Category</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.slug}>{cat.icon} {cat.name}</option>
+                ))}
+              </select>
+            </div>
           </div>
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1">Description</label>
