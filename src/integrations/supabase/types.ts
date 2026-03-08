@@ -44,6 +44,39 @@ export type Database = {
         }
         Relationships: []
       }
+      commission_notifications: {
+        Row: {
+          commission_amount: number
+          created_at: string | null
+          id: string
+          order_id: string | null
+          processed: boolean | null
+          reseller_email: string | null
+          reseller_id: string
+          reseller_name: string | null
+        }
+        Insert: {
+          commission_amount: number
+          created_at?: string | null
+          id?: string
+          order_id?: string | null
+          processed?: boolean | null
+          reseller_email?: string | null
+          reseller_id: string
+          reseller_name?: string | null
+        }
+        Update: {
+          commission_amount?: number
+          created_at?: string | null
+          id?: string
+          order_id?: string | null
+          processed?: boolean | null
+          reseller_email?: string | null
+          reseller_id?: string
+          reseller_name?: string | null
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           created_at: string
