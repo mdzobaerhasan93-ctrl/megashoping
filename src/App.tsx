@@ -57,6 +57,8 @@ const App = () => (
                         <Route path="/track-order" element={<TrackOrder />} />
                         <Route path="/my-account" element={<MyAccount />} />
                         <Route path="/wishlist" element={<Wishlist />} />
+                        <Route path="/about" element={<AboutUs />} />
+                        <Route path="/contact" element={<ContactUs />} />
                         <Route path="*" element={<NotFound />} />
                       </Routes>
                     </main>
