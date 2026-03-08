@@ -18,6 +18,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import ResellerDashboard from "./pages/ResellerDashboard";
 import ResellerRegister from "./pages/ResellerRegister";
 import TrackOrder from "./pages/TrackOrder";
+import MyAccount from "./pages/MyAccount";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
