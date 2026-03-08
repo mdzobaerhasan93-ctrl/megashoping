@@ -296,21 +296,36 @@ export default function ResellerDashboard() {
 
       <div className="container py-6 space-y-6">
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           <div className="bg-card rounded-lg border border-border p-5">
             <DollarSign className="w-6 h-6 text-success mb-2" />
             <p className="text-2xl font-bold text-foreground">৳{totalEarned.toLocaleString()}</p>
-            <p className="text-sm text-muted-foreground">Total Earned</p>
+            <p className="text-sm text-muted-foreground">মোট কমিশন</p>
           </div>
           <div className="bg-card rounded-lg border border-border p-5">
             <ArrowDownCircle className="w-6 h-6 text-primary mb-2" />
             <p className="text-2xl font-bold text-foreground">৳{totalWithdrawn.toLocaleString()}</p>
-            <p className="text-sm text-muted-foreground">Total Withdrawn</p>
+            <p className="text-sm text-muted-foreground">উত্তোলিত</p>
           </div>
           <div className="bg-card rounded-lg border border-border p-5">
             <DollarSign className="w-6 h-6 text-accent mb-2" />
             <p className="text-2xl font-bold text-foreground">৳{(totalEarned - totalWithdrawn).toLocaleString()}</p>
-            <p className="text-sm text-muted-foreground">Available Balance</p>
+            <p className="text-sm text-muted-foreground">ব্যালেন্স</p>
+          </div>
+          <div className="bg-card rounded-lg border border-border p-5">
+            <ShoppingCart className="w-6 h-6 text-primary mb-2" />
+            <p className="text-2xl font-bold text-foreground">{totalOrders}</p>
+            <p className="text-sm text-muted-foreground">মোট অর্ডার</p>
+          </div>
+          <div className="bg-card rounded-lg border border-border p-5">
+            <Package className="w-6 h-6 text-primary mb-2" />
+            <p className="text-2xl font-bold text-foreground">{totalItemsSold}</p>
+            <p className="text-sm text-muted-foreground">মোট পণ্য বিক্রি</p>
+          </div>
+          <div className="bg-card rounded-lg border border-border p-5">
+            <BarChart3 className="w-6 h-6 text-success mb-2" />
+            <p className="text-2xl font-bold text-foreground">৳{totalSalesAmount.toLocaleString()}</p>
+            <p className="text-sm text-muted-foreground">মোট বিক্রি</p>
           </div>
         </div>
 
