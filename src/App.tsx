@@ -20,6 +20,8 @@ import ResellerRegister from "./pages/ResellerRegister";
 import TrackOrder from "./pages/TrackOrder";
 import MyAccount from "./pages/MyAccount";
 import Wishlist from "./pages/Wishlist";
+import AboutUs from "./pages/AboutUs";
+import ContactUs from "./pages/ContactUs";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -55,6 +57,8 @@ const App = () => (
                         <Route path="/track-order" element={<TrackOrder />} />
                         <Route path="/my-account" element={<MyAccount />} />
                         <Route path="/wishlist" element={<Wishlist />} />
+                        <Route path="/about" element={<AboutUs />} />
+                        <Route path="/contact" element={<ContactUs />} />
                         <Route path="*" element={<NotFound />} />
                       </Routes>
                     </main>

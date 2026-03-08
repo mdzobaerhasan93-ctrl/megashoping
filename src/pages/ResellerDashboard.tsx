@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Link2, DollarSign, ArrowDownCircle, LogOut, Copy, TrendingUp, Package, Bell, X } from "lucide-react";
+import { Link2, DollarSign, ArrowDownCircle, LogOut, Copy, TrendingUp, Package, Bell, ShoppingCart, BarChart3 } from "lucide-react";
 
 interface TopProduct {
   product_name: string;
@@ -19,13 +19,26 @@ interface Notification {
   order_id: string | null;
 }
 
+interface SalesDetail {
+  order_id: string;
+  order_date: string;
+  product_name: string;
+  quantity: number;
+  price: number;
+  total: number;
+}
+
 export default function ResellerDashboard() {
   const navigate = useNavigate();
   const { user, isReseller, loading, signOut } = useAuth();
   const [commissions, setCommissions] = useState<any[]>([]);
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
   const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
+  const [salesDetails, setSalesDetails] = useState<SalesDetail[]>([]);
   const [totalEarned, setTotalEarned] = useState(0);
+  const [totalOrders, setTotalOrders] = useState(0);
+  const [totalItemsSold, setTotalItemsSold] = useState(0);
+  const [totalSalesAmount, setTotalSalesAmount] = useState(0);
   const [withdrawForm, setWithdrawForm] = useState({ amount: "", method: "bkash", details: "" });
   const [showWithdraw, setShowWithdraw] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -113,13 +126,43 @@ export default function ResellerDashboard() {
       
       // Fetch top selling products through referrals
       if (orders && orders.length > 0) {
+        setTotalOrders(orders.length);
         const orderIds = orders.map(o => o.id);
+        
+        // Get order details for dates
+        const { data: orderDetails } = await supabase
+          .from("orders")
+          .select("id, created_at, total")
+          .in("id", orderIds)
+          .order("created_at", { ascending: false });
+        
+        const orderDateMap = new Map<string, string>();
+        if (orderDetails) {
+          orderDetails.forEach(o => orderDateMap.set(o.id, o.created_at));
+          setTotalSalesAmount(orderDetails.reduce((s, o) => s + Number(o.total), 0));
+        }
+        
         const { data: items } = await supabase
           .from("order_items")
-          .select("product_name, quantity, price")
+          .select("order_id, product_name, quantity, price")
           .in("order_id", orderIds);
         
         if (items) {
+          // Total items sold
+          setTotalItemsSold(items.reduce((s, i) => s + i.quantity, 0));
+          
+          // Sales details
+          const details: SalesDetail[] = items.map(item => ({
+            order_id: item.order_id,
+            order_date: orderDateMap.get(item.order_id) || "",
+            product_name: item.product_name,
+            quantity: item.quantity,
+            price: item.price,
+            total: item.price * item.quantity,
+          }));
+          setSalesDetails(details);
+          
+          // Top products
           const productMap = new Map<string, { quantity: number; sales: number }>();
           items.forEach(item => {
             const existing = productMap.get(item.product_name) || { quantity: 0, sales: 0 };
@@ -253,21 +296,36 @@ export default function ResellerDashboard() {
 
       <div className="container py-6 space-y-6">
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           <div className="bg-card rounded-lg border border-border p-5">
             <DollarSign className="w-6 h-6 text-success mb-2" />
             <p className="text-2xl font-bold text-foreground">৳{totalEarned.toLocaleString()}</p>
-            <p className="text-sm text-muted-foreground">Total Earned</p>
+            <p className="text-sm text-muted-foreground">মোট কমিশন</p>
           </div>
           <div className="bg-card rounded-lg border border-border p-5">
             <ArrowDownCircle className="w-6 h-6 text-primary mb-2" />
             <p className="text-2xl font-bold text-foreground">৳{totalWithdrawn.toLocaleString()}</p>
-            <p className="text-sm text-muted-foreground">Total Withdrawn</p>
+            <p className="text-sm text-muted-foreground">উত্তোলিত</p>
           </div>
           <div className="bg-card rounded-lg border border-border p-5">
             <DollarSign className="w-6 h-6 text-accent mb-2" />
             <p className="text-2xl font-bold text-foreground">৳{(totalEarned - totalWithdrawn).toLocaleString()}</p>
-            <p className="text-sm text-muted-foreground">Available Balance</p>
+            <p className="text-sm text-muted-foreground">ব্যালেন্স</p>
+          </div>
+          <div className="bg-card rounded-lg border border-border p-5">
+            <ShoppingCart className="w-6 h-6 text-primary mb-2" />
+            <p className="text-2xl font-bold text-foreground">{totalOrders}</p>
+            <p className="text-sm text-muted-foreground">মোট অর্ডার</p>
+          </div>
+          <div className="bg-card rounded-lg border border-border p-5">
+            <Package className="w-6 h-6 text-primary mb-2" />
+            <p className="text-2xl font-bold text-foreground">{totalItemsSold}</p>
+            <p className="text-sm text-muted-foreground">মোট পণ্য বিক্রি</p>
+          </div>
+          <div className="bg-card rounded-lg border border-border p-5">
+            <BarChart3 className="w-6 h-6 text-success mb-2" />
+            <p className="text-2xl font-bold text-foreground">৳{totalSalesAmount.toLocaleString()}</p>
+            <p className="text-sm text-muted-foreground">মোট বিক্রি</p>
           </div>
         </div>
 
@@ -313,6 +371,47 @@ export default function ResellerDashboard() {
               </div>
             )}
           </div>
+        </div>
+
+        {/* Detailed Sales Breakdown */}
+        <div className="bg-card rounded-lg border border-border p-5">
+          <h2 className="font-display font-bold text-foreground mb-3 flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-primary" /> বিক্রির বিস্তারিত তথ্য
+          </h2>
+          {salesDetails.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">তারিখ</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">পণ্যের নাম</th>
+                    <th className="text-center py-2 px-3 text-muted-foreground font-medium">পরিমাণ</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">দাম</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">মোট</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {salesDetails.map((sale, i) => (
+                    <tr key={`${sale.order_id}-${i}`} className="border-b border-border/50 hover:bg-muted/30">
+                      <td className="py-2 px-3 text-muted-foreground text-xs">
+                        {sale.order_date ? new Date(sale.order_date).toLocaleDateString("bn-BD") : "-"}
+                      </td>
+                      <td className="py-2 px-3 text-foreground font-medium">{sale.product_name}</td>
+                      <td className="py-2 px-3 text-center text-foreground">{sale.quantity}</td>
+                      <td className="py-2 px-3 text-right text-muted-foreground">৳{sale.price.toLocaleString()}</td>
+                      <td className="py-2 px-3 text-right text-success font-semibold">৳{sale.total.toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="text-center py-6">
+              <BarChart3 className="w-10 h-10 mx-auto text-muted-foreground/50 mb-2" />
+              <p className="text-sm text-muted-foreground">এখনও কোনো বিক্রি হয়নি</p>
+              <p className="text-xs text-muted-foreground mt-1">রেফারেল লিংক শেয়ার করে আয় শুরু করুন!</p>
+            </div>
+          )}
         </div>
 
         {/* Withdraw */}
