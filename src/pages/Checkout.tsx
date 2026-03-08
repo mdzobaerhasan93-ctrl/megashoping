@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -12,6 +12,7 @@ export default function Checkout() {
   const { items, subtotal, clearCart } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -19,6 +20,17 @@ export default function Checkout() {
   const [city, setCity] = useState<City>("dhaka");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
   const [submitting, setSubmitting] = useState(false);
+
+  // Capture referral code from URL or localStorage
+  const [referralCode, setReferralCode] = useState("");
+
+  useEffect(() => {
+    const ref = searchParams.get("ref") || localStorage.getItem("mms_ref") || "";
+    if (ref) {
+      setReferralCode(ref);
+      localStorage.setItem("mms_ref", ref);
+    }
+  }, [searchParams]);
 
   const deliveryCharge = city === "dhaka" ? 100 : 150;
   const total = subtotal + deliveryCharge;
@@ -48,26 +60,25 @@ export default function Checkout() {
     setSubmitting(true);
 
     try {
-      // Save order to database
       const { data: order, error: orderError } = await supabase
         .from("orders")
         .insert({
-          full_name: fullName.trim(),
-          phone: phone.trim(),
-          address: address.trim(),
+          full_name: fullName.trim().slice(0, 100),
+          phone: phone.trim().slice(0, 11),
+          address: address.trim().slice(0, 500),
           city,
           payment_method: paymentMethod,
           subtotal,
           delivery_charge: deliveryCharge,
           total,
           user_id: user?.id || null,
+          referral_code: referralCode || null,
         })
         .select("id, tracking_id")
         .single();
 
       if (orderError) throw orderError;
 
-      // Save order items
       const orderItems = items.map((item) => ({
         order_id: order.id,
         product_id: item.product.id,
@@ -79,7 +90,9 @@ export default function Checkout() {
       const { error: itemsError } = await supabase.from("order_items").insert(orderItems);
       if (itemsError) throw itemsError;
 
-      // Build WhatsApp message with tracking ID
+      // Clear referral after successful order
+      localStorage.removeItem("mms_ref");
+
       const orderItemsText = items
         .map((i) => `• ${i.product.name} x${i.quantity} = ৳${(i.product.discountPrice || i.product.price) * i.quantity}`)
         .join("\n");
@@ -90,8 +103,9 @@ export default function Checkout() {
         `📞 *Phone:* ${phone}\n` +
         `📍 *Address:* ${address}\n` +
         `🏙️ *City:* ${city === "dhaka" ? "Dhaka" : "Outside Dhaka"}\n` +
-        `💳 *Payment:* ${paymentMethod.toUpperCase()}\n\n` +
-        `📦 *Order Items:*\n${orderItemsText}\n\n` +
+        `💳 *Payment:* ${paymentMethod.toUpperCase()}\n` +
+        (referralCode ? `🔗 *Referral:* ${referralCode}\n` : "") +
+        `\n📦 *Order Items:*\n${orderItemsText}\n\n` +
         `💰 Subtotal: ৳${subtotal}\n` +
         `🚚 Delivery: ৳${deliveryCharge}\n` +
         `✅ *Total: ৳${total}*`;
@@ -115,50 +129,33 @@ export default function Checkout() {
     <div className="container py-6 max-w-3xl">
       <h1 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-6">Checkout</h1>
 
+      {referralCode && (
+        <div className="mb-4 px-4 py-2 rounded-lg bg-success/10 border border-success/20 text-success text-sm">
+          🔗 Referral code applied: <strong>{referralCode}</strong>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="grid md:grid-cols-2 gap-6">
-        {/* Delivery info */}
         <div className="space-y-4">
           <h2 className="font-display font-bold text-foreground">Delivery Information</h2>
-
           <div>
             <label className="block text-sm font-medium text-foreground mb-1">Full Name *</label>
-            <input
-              type="text"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
+            <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)}
               className="w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm"
-              placeholder="Enter your full name"
-              required
-              maxLength={100}
-            />
+              placeholder="Enter your full name" required maxLength={100} />
           </div>
-
           <div>
             <label className="block text-sm font-medium text-foreground mb-1">Phone Number *</label>
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+            <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
               className="w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm"
-              placeholder="01XXXXXXXXX"
-              required
-              maxLength={11}
-            />
+              placeholder="01XXXXXXXXX" required maxLength={11} />
           </div>
-
           <div>
             <label className="block text-sm font-medium text-foreground mb-1">Full Address *</label>
-            <textarea
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
+            <textarea value={address} onChange={(e) => setAddress(e.target.value)}
               className="w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm"
-              rows={3}
-              placeholder="Enter your full address"
-              required
-              maxLength={500}
-            />
+              rows={3} placeholder="Enter your full address" required maxLength={500} />
           </div>
-
           <div>
             <label className="block text-sm font-medium text-foreground mb-1">City *</label>
             <div className="flex gap-3">
@@ -166,22 +163,13 @@ export default function Checkout() {
                 { value: "dhaka" as City, label: "Dhaka (৳100)" },
                 { value: "outside-dhaka" as City, label: "Outside Dhaka (৳150)" },
               ].map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setCity(opt.value)}
+                <button key={opt.value} type="button" onClick={() => setCity(opt.value)}
                   className={`flex-1 py-2.5 px-3 rounded-lg text-sm font-medium border transition-colors ${
-                    city === opt.value
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border hover:border-primary"
-                  }`}
-                >
-                  {opt.label}
-                </button>
+                    city === opt.value ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"
+                  }`}>{opt.label}</button>
               ))}
             </div>
           </div>
-
           <div>
             <label className="block text-sm font-medium text-foreground mb-1">Payment Method *</label>
             <div className="space-y-2">
@@ -190,61 +178,39 @@ export default function Checkout() {
                 { value: "bkash" as PaymentMethod, label: "📱 bKash" },
                 { value: "nagad" as PaymentMethod, label: "📱 Nagad" },
               ].map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setPaymentMethod(opt.value)}
+                <button key={opt.value} type="button" onClick={() => setPaymentMethod(opt.value)}
                   className={`w-full py-2.5 px-3 rounded-lg text-sm font-medium border text-left transition-colors ${
-                    paymentMethod === opt.value
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border hover:border-primary"
-                  }`}
-                >
-                  {opt.label}
-                </button>
+                    paymentMethod === opt.value ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"
+                  }`}>{opt.label}</button>
               ))}
             </div>
           </div>
         </div>
 
-        {/* Order summary */}
         <div>
           <div className="bg-card rounded-lg border border-border p-5 sticky top-36">
             <h2 className="font-display font-bold text-foreground mb-4">Order Summary</h2>
-
             <div className="space-y-2 max-h-60 overflow-y-auto mb-4">
               {items.map(({ product, quantity }) => (
                 <div key={product.id} className="flex justify-between text-sm">
-                  <span className="text-muted-foreground truncate mr-2">
-                    {product.name} x{quantity}
-                  </span>
-                  <span className="font-medium whitespace-nowrap">
-                    ৳{(product.discountPrice || product.price) * quantity}
-                  </span>
+                  <span className="text-muted-foreground truncate mr-2">{product.name} x{quantity}</span>
+                  <span className="font-medium whitespace-nowrap">৳{(product.discountPrice || product.price) * quantity}</span>
                 </div>
               ))}
             </div>
-
             <div className="border-t border-border pt-3 space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Subtotal</span>
-                <span>৳{subtotal}</span>
+                <span className="text-muted-foreground">Subtotal</span><span>৳{subtotal}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Delivery</span>
-                <span>৳{deliveryCharge}</span>
+                <span className="text-muted-foreground">Delivery</span><span>৳{deliveryCharge}</span>
               </div>
               <div className="border-t border-border pt-2 flex justify-between font-bold text-lg">
-                <span>Total</span>
-                <span className="text-primary">৳{total}</span>
+                <span>Total</span><span className="text-primary">৳{total}</span>
               </div>
             </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full mt-4 px-6 py-3 rounded-lg bg-gradient-primary text-primary-foreground font-bold text-sm hover:opacity-90 transition-opacity disabled:opacity-50"
-            >
+            <button type="submit" disabled={submitting}
+              className="w-full mt-4 px-6 py-3 rounded-lg bg-gradient-primary text-primary-foreground font-bold text-sm hover:opacity-90 transition-opacity disabled:opacity-50">
               {submitting ? "Placing Order..." : "Place Order via WhatsApp"}
             </button>
           </div>

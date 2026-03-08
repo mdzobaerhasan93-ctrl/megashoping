@@ -1,7 +1,8 @@
+import { useEffect } from "react";
 import HeroBanner from "@/components/home/HeroBanner";
 import CategoryGrid from "@/components/home/CategoryGrid";
 import FeaturedProducts from "@/components/home/FeaturedProducts";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAllProducts } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
 import ProductCard from "@/components/product/ProductCard";
@@ -10,6 +11,13 @@ import { Loader2 } from "lucide-react";
 const Index = () => {
   const { products, loading } = useAllProducts();
   const wishlist = useWishlist();
+  const [searchParams] = useSearchParams();
+
+  // Capture referral code from URL
+  useEffect(() => {
+    const ref = searchParams.get("ref");
+    if (ref) localStorage.setItem("mms_ref", ref);
+  }, [searchParams]);
 
   const newArrivals = [...products]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())

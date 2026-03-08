@@ -511,18 +511,23 @@ function BannersTab() {
 
 function ResellersTab() {
   const [registrations, setRegistrations] = useState<any[]>([]);
+  const [withdrawals, setWithdrawals] = useState<any[]>([]);
+  const [activeSubTab, setActiveSubTab] = useState<"registrations" | "withdrawals">("registrations");
 
   const fetchRegistrations = async () => {
     const { data } = await supabase.from("reseller_registrations").select("*").order("created_at", { ascending: false });
     if (data) setRegistrations(data);
   };
 
-  useEffect(() => { fetchRegistrations(); }, []);
+  const fetchWithdrawals = async () => {
+    const { data } = await supabase.from("reseller_withdrawals").select("*").order("requested_at", { ascending: false });
+    if (data) setWithdrawals(data);
+  };
+
+  useEffect(() => { fetchRegistrations(); fetchWithdrawals(); }, []);
 
   const handleApprove = async (reg: any) => {
-    // Update registration status
     await supabase.from("reseller_registrations").update({ status: "approved" }).eq("id", reg.id);
-    // Add reseller role
     await supabase.from("user_roles").insert({ user_id: reg.user_id, role: "reseller" as any });
     toast.success("Reseller approved");
     fetchRegistrations();
@@ -534,49 +539,123 @@ function ResellersTab() {
     fetchRegistrations();
   };
 
+  const handleWithdrawalStatus = async (id: string, status: string) => {
+    const update: any = { status };
+    if (status === "paid") update.processed_at = new Date().toISOString();
+    await supabase.from("reseller_withdrawals").update(update).eq("id", id);
+    toast.success(`Withdrawal ${status}`);
+    fetchWithdrawals();
+  };
+
   const statusColors: Record<string, string> = {
     pending: "bg-warning/10 text-warning",
     approved: "bg-success/10 text-success",
     rejected: "bg-destructive/10 text-destructive",
+    paid: "bg-primary/10 text-primary",
   };
 
   return (
     <div>
-      <h2 className="text-lg font-display font-bold text-foreground mb-4">Reseller Registrations</h2>
-      <div className="bg-card border border-border rounded-lg overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/50">
-              <th className="text-left p-3 font-medium text-muted-foreground">User ID</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Status</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Date</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {registrations.map((r) => (
-              <tr key={r.id} className="border-b border-border last:border-0">
-                <td className="p-3 text-foreground text-xs font-mono">{r.user_id.slice(0, 8)}...</td>
-                <td className="p-3">
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[r.status]}`}>{r.status}</span>
-                </td>
-                <td className="p-3 text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</td>
-                <td className="p-3 flex gap-2">
-                  {r.status === "pending" && (
-                    <>
-                      <button onClick={() => handleApprove(r)} className="p-1.5 rounded bg-success/10 text-success hover:bg-success/20"><Check className="w-4 h-4" /></button>
-                      <button onClick={() => handleReject(r.id)} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20"><XCircle className="w-4 h-4" /></button>
-                    </>
-                  )}
-                </td>
-              </tr>
-            ))}
-            {registrations.length === 0 && (
-              <tr><td colSpan={4} className="p-8 text-center text-muted-foreground">No registrations</td></tr>
-            )}
-          </tbody>
-        </table>
+      <div className="flex gap-2 mb-4">
+        <button onClick={() => setActiveSubTab("registrations")}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${activeSubTab === "registrations" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
+          Registrations ({registrations.length})
+        </button>
+        <button onClick={() => setActiveSubTab("withdrawals")}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${activeSubTab === "withdrawals" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
+          Withdrawals ({withdrawals.length})
+        </button>
       </div>
+
+      {activeSubTab === "registrations" && (
+        <>
+          <h2 className="text-lg font-display font-bold text-foreground mb-4">Reseller Registrations</h2>
+          <div className="bg-card border border-border rounded-lg overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border bg-muted/50">
+                  <th className="text-left p-3 font-medium text-muted-foreground">User ID</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground">Status</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground">Date</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {registrations.map((r) => (
+                  <tr key={r.id} className="border-b border-border last:border-0">
+                    <td className="p-3 text-foreground text-xs font-mono">{r.user_id.slice(0, 8)}...</td>
+                    <td className="p-3">
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[r.status]}`}>{r.status}</span>
+                    </td>
+                    <td className="p-3 text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</td>
+                    <td className="p-3 flex gap-2">
+                      {r.status === "pending" && (
+                        <>
+                          <button onClick={() => handleApprove(r)} className="p-1.5 rounded bg-success/10 text-success hover:bg-success/20"><Check className="w-4 h-4" /></button>
+                          <button onClick={() => handleReject(r.id)} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20"><XCircle className="w-4 h-4" /></button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {registrations.length === 0 && (
+                  <tr><td colSpan={4} className="p-8 text-center text-muted-foreground">No registrations</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {activeSubTab === "withdrawals" && (
+        <>
+          <h2 className="text-lg font-display font-bold text-foreground mb-4">Withdrawal Requests</h2>
+          <div className="bg-card border border-border rounded-lg overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border bg-muted/50">
+                  <th className="text-left p-3 font-medium text-muted-foreground">Reseller ID</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground">Amount</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground">Method</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground">Details</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground">Status</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground">Date</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {withdrawals.map((w) => (
+                  <tr key={w.id} className="border-b border-border last:border-0">
+                    <td className="p-3 text-foreground text-xs font-mono">{w.reseller_id.slice(0, 8)}...</td>
+                    <td className="p-3 font-medium text-foreground">৳{w.amount}</td>
+                    <td className="p-3 text-muted-foreground">{w.payment_method}</td>
+                    <td className="p-3 text-muted-foreground text-xs">{w.payment_details || "—"}</td>
+                    <td className="p-3">
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[w.status]}`}>{w.status}</span>
+                    </td>
+                    <td className="p-3 text-muted-foreground text-xs">{new Date(w.requested_at).toLocaleDateString()}</td>
+                    <td className="p-3">
+                      {w.status === "pending" && (
+                        <div className="flex gap-1">
+                          <button onClick={() => handleWithdrawalStatus(w.id, "paid")} className="p-1.5 rounded bg-success/10 text-success hover:bg-success/20" title="Mark Paid">
+                            <Check className="w-4 h-4" />
+                          </button>
+                          <button onClick={() => handleWithdrawalStatus(w.id, "rejected")} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20" title="Reject">
+                            <XCircle className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+                {withdrawals.length === 0 && (
+                  <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No withdrawal requests</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 }
