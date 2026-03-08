@@ -3,13 +3,20 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Link2, DollarSign, ArrowDownCircle, LogOut, Copy } from "lucide-react";
+import { Link2, DollarSign, ArrowDownCircle, LogOut, Copy, TrendingUp, Package } from "lucide-react";
+
+interface TopProduct {
+  product_name: string;
+  total_quantity: number;
+  total_sales: number;
+}
 
 export default function ResellerDashboard() {
   const navigate = useNavigate();
   const { user, isReseller, loading, signOut } = useAuth();
   const [commissions, setCommissions] = useState<any[]>([]);
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
+  const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
   const [totalEarned, setTotalEarned] = useState(0);
   const [withdrawForm, setWithdrawForm] = useState({ amount: "", method: "bkash", details: "" });
   const [showWithdraw, setShowWithdraw] = useState(false);
@@ -23,13 +30,51 @@ export default function ResellerDashboard() {
 
   useEffect(() => {
     if (!user) return;
+    const refCode = user.id.slice(0, 8);
+    
     (async () => {
-      const [{ data: c }, { data: w }] = await Promise.all([
+      const [{ data: c }, { data: w }, { data: orders }] = await Promise.all([
         supabase.from("reseller_commissions").select("*").eq("reseller_id", user.id).order("created_at", { ascending: false }),
         supabase.from("reseller_withdrawals").select("*").eq("reseller_id", user.id).order("requested_at", { ascending: false }),
+        supabase.from("orders").select("id").eq("referral_code", refCode),
       ]);
-      if (c) { setCommissions(c); setTotalEarned(c.reduce((s: number, x: any) => s + Number(x.commission_amount), 0)); }
+      
+      if (c) { 
+        setCommissions(c); 
+        setTotalEarned(c.reduce((s: number, x: any) => s + Number(x.commission_amount), 0)); 
+      }
       if (w) setWithdrawals(w);
+      
+      // Fetch top selling products through referrals
+      if (orders && orders.length > 0) {
+        const orderIds = orders.map(o => o.id);
+        const { data: items } = await supabase
+          .from("order_items")
+          .select("product_name, quantity, price")
+          .in("order_id", orderIds);
+        
+        if (items) {
+          const productMap = new Map<string, { quantity: number; sales: number }>();
+          items.forEach(item => {
+            const existing = productMap.get(item.product_name) || { quantity: 0, sales: 0 };
+            productMap.set(item.product_name, {
+              quantity: existing.quantity + item.quantity,
+              sales: existing.sales + (item.price * item.quantity)
+            });
+          });
+          
+          const sorted = Array.from(productMap.entries())
+            .map(([name, data]) => ({
+              product_name: name,
+              total_quantity: data.quantity,
+              total_sales: data.sales
+            }))
+            .sort((a, b) => b.total_sales - a.total_sales)
+            .slice(0, 5);
+          
+          setTopProducts(sorted);
+        }
+      }
     })();
   }, [user]);
 
@@ -107,6 +152,38 @@ export default function ResellerDashboard() {
             </button>
           </div>
           <p className="text-xs text-muted-foreground mt-2">Share this link to earn 10% commission on every order!</p>
+        </div>
+
+        {/* Top Selling Products */}
+        <div className="bg-card rounded-lg border border-border p-5">
+          <h2 className="font-display font-bold text-foreground mb-3 flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-primary" /> Top Selling Products (Your Referrals)
+          </h2>
+          <div className="space-y-2">
+            {topProducts.map((product, index) => (
+              <div key={product.product_name} className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
+                <div className="flex items-center gap-3">
+                  <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                    index === 0 ? "bg-yellow-500 text-white" : index === 1 ? "bg-gray-400 text-white" : index === 2 ? "bg-amber-600 text-white" : "bg-muted text-muted-foreground"
+                  }`}>
+                    {index + 1}
+                  </span>
+                  <div>
+                    <p className="font-medium text-foreground text-sm">{product.product_name}</p>
+                    <p className="text-xs text-muted-foreground">{product.total_quantity} units sold</p>
+                  </div>
+                </div>
+                <span className="text-sm font-semibold text-success">৳{product.total_sales.toLocaleString()}</span>
+              </div>
+            ))}
+            {topProducts.length === 0 && (
+              <div className="text-center py-6">
+                <Package className="w-10 h-10 mx-auto text-muted-foreground/50 mb-2" />
+                <p className="text-sm text-muted-foreground">No sales yet through your referrals</p>
+                <p className="text-xs text-muted-foreground mt-1">Share your referral link to start earning!</p>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Withdraw */}
