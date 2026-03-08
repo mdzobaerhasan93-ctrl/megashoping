@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Search, Package, Truck, CheckCircle, Clock, XCircle } from "lucide-react";
+import BackButton from "@/components/ui/BackButton";
 
 const STATUS_STEPS = [
   { key: "pending", label: "Order Placed", icon: Clock },
