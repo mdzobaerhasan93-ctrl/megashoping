@@ -1,14 +1,16 @@
 import { Link } from "react-router-dom";
-import { ShoppingCart, Star } from "lucide-react";
+import { ShoppingCart, Star, Heart } from "lucide-react";
 import { Product } from "@/types";
 import { useCart } from "@/context/CartContext";
 import { toast } from "sonner";
 
 interface ProductCardProps {
   product: Product;
+  isWishlisted?: boolean;
+  onToggleWishlist?: () => void;
 }
 
-export default function ProductCard({ product }: ProductCardProps) {
+export default function ProductCard({ product, isWishlisted, onToggleWishlist }: ProductCardProps) {
   const { addToCart } = useCart();
   const discount = product.discountPrice
     ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
@@ -21,12 +23,17 @@ export default function ProductCard({ product }: ProductCardProps) {
     toast.success(`${product.name} added to cart!`);
   };
 
+  const handleWishlist = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onToggleWishlist?.();
+  };
+
   return (
     <Link
       to={`/product/${product.slug}`}
       className="group bg-card rounded-lg border border-border overflow-hidden shadow-card hover:shadow-hover transition-all duration-300 hover:-translate-y-1 flex flex-col"
     >
-      {/* Image */}
       <div className="relative aspect-square bg-muted overflow-hidden">
         {product.images && product.images.length > 0 && product.images[0] ? (
           <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
@@ -40,6 +47,14 @@ export default function ProductCard({ product }: ProductCardProps) {
             -{discount}%
           </span>
         )}
+        {onToggleWishlist && (
+          <button
+            onClick={handleWishlist}
+            className="absolute top-2 right-2 p-1.5 rounded-full bg-card/80 backdrop-blur border border-border hover:bg-card transition-colors"
+          >
+            <Heart className={`w-3.5 h-3.5 ${isWishlisted ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
+          </button>
+        )}
         {product.stock === 0 && (
           <div className="absolute inset-0 bg-foreground/50 flex items-center justify-center">
             <span className="px-3 py-1 bg-card text-foreground rounded font-bold text-sm">
@@ -49,21 +64,16 @@ export default function ProductCard({ product }: ProductCardProps) {
         )}
       </div>
 
-      {/* Details */}
       <div className="p-3 flex flex-col flex-1">
         <h3 className="text-sm font-medium text-foreground line-clamp-2 mb-1 group-hover:text-primary transition-colors">
           {product.name}
         </h3>
-
-        {/* Rating */}
         <div className="flex items-center gap-1 mb-2">
           <Star className="w-3.5 h-3.5 fill-accent text-accent" />
           <span className="text-xs text-muted-foreground">
             {product.rating} ({product.reviewCount})
           </span>
         </div>
-
-        {/* Price */}
         <div className="mt-auto flex items-center justify-between">
           <div>
             {product.discountPrice ? (

@@ -1,8 +1,16 @@
 import ProductCard from "@/components/product/ProductCard";
-import { getFeaturedProducts } from "@/data/products";
+import { useAllProducts } from "@/hooks/useProducts";
+import { useWishlist } from "@/hooks/useWishlist";
 
 export default function FeaturedProducts() {
-  const featured = getFeaturedProducts();
+  const { products } = useAllProducts();
+  const wishlist = useWishlist();
+
+  const featured = products
+    .filter((p) => p.discountPrice && p.discountPrice < p.price)
+    .slice(0, 12);
+
+  if (featured.length === 0) return null;
 
   return (
     <section className="container py-8">
@@ -13,7 +21,12 @@ export default function FeaturedProducts() {
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
         {featured.map((product) => (
-          <ProductCard key={product.id} product={product} />
+          <ProductCard
+            key={product.id}
+            product={product}
+            isWishlisted={wishlist.isInWishlist(product.id)}
+            onToggleWishlist={() => wishlist.toggleWishlist(product.id)}
+          />
         ))}
       </div>
     </section>

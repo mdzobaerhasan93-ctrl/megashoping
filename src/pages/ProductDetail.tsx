@@ -1,16 +1,28 @@
 import { useParams, Link } from "react-router-dom";
-import { Star, ShoppingCart, Minus, Plus, ChevronLeft } from "lucide-react";
-import { getProductBySlug, products } from "@/data/products";
+import { Star, ShoppingCart, Minus, Plus, ChevronLeft, Heart } from "lucide-react";
+import { useProductBySlug, useRelatedProducts } from "@/hooks/useProducts";
+import { useWishlist } from "@/hooks/useWishlist";
 import { useCart } from "@/context/CartContext";
 import ProductCard from "@/components/product/ProductCard";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
-  const product = getProductBySlug(slug || "");
+  const { product, loading } = useProductBySlug(slug || "");
   const { addToCart } = useCart();
+  const wishlist = useWishlist();
   const [qty, setQty] = useState(1);
+  const related = useRelatedProducts(product?.category || "", product?.id || "");
+
+  if (loading) {
+    return (
+      <div className="container py-16 flex justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -25,18 +37,15 @@ export default function ProductDetail() {
     ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
     : 0;
 
-  const related = products
-    .filter((p) => p.category === product.category && p.id !== product.id)
-    .slice(0, 6);
-
   const handleAdd = () => {
     addToCart(product, qty);
     toast.success(`${product.name} added to cart!`);
   };
 
+  const wishlisted = wishlist.isInWishlist(product.id);
+
   return (
     <div className="container py-6">
-      {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
         <Link to="/" className="hover:text-primary"><ChevronLeft className="w-4 h-4 inline" /> Home</Link>
         <span>/</span>
@@ -47,14 +56,21 @@ export default function ProductDetail() {
         <span className="text-foreground truncate max-w-[200px]">{product.name}</span>
       </div>
 
-      {/* Product */}
       <div className="grid md:grid-cols-2 gap-8 mb-12">
-        {/* Image */}
-        <div className="bg-muted rounded-xl aspect-square flex items-center justify-center text-muted-foreground font-display text-lg p-8 text-center">
-          {product.name}
+        <div className="relative bg-muted rounded-xl aspect-square overflow-hidden flex items-center justify-center">
+          {product.images && product.images.length > 0 && product.images[0] ? (
+            <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
+          ) : (
+            <span className="text-muted-foreground font-display text-lg p-8 text-center">{product.name}</span>
+          )}
+          <button
+            onClick={() => wishlist.toggleWishlist(product.id)}
+            className="absolute top-3 right-3 p-2 rounded-full bg-card/80 backdrop-blur border border-border hover:bg-card transition-colors"
+          >
+            <Heart className={`w-5 h-5 ${wishlisted ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
+          </button>
         </div>
 
-        {/* Info */}
         <div>
           <h1 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2">
             {product.name}
@@ -74,7 +90,10 @@ export default function ProductDetail() {
             </span>
           </div>
 
-          {/* Price */}
+          <div className="mb-2 text-xs text-muted-foreground font-mono">
+            Product ID: {product.id.slice(0, 8).toUpperCase()}
+          </div>
+
           <div className="mb-4">
             {product.discountPrice ? (
               <div className="flex items-center gap-3">
@@ -118,7 +137,6 @@ export default function ProductDetail() {
             </div>
           )}
 
-          {/* Delivery info */}
           <div className="bg-muted rounded-lg p-4 space-y-2 text-sm">
             <p className="font-medium text-foreground">🚚 Delivery Info</p>
             <p>Dhaka: ৳100 | Outside Dhaka: ৳150</p>
@@ -127,7 +145,6 @@ export default function ProductDetail() {
         </div>
       </div>
 
-      {/* Reviews */}
       <section className="mb-12">
         <h2 className="text-lg font-display font-bold text-foreground mb-4">Customer Reviews</h2>
         <div className="space-y-3">
@@ -151,13 +168,17 @@ export default function ProductDetail() {
         </div>
       </section>
 
-      {/* Related */}
       {related.length > 0 && (
         <section>
           <h2 className="text-lg font-display font-bold text-foreground mb-4">Related Products</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
             {related.map((p) => (
-              <ProductCard key={p.id} product={p} />
+              <ProductCard
+                key={p.id}
+                product={p}
+                isWishlisted={wishlist.isInWishlist(p.id)}
+                onToggleWishlist={() => wishlist.toggleWishlist(p.id)}
+              />
             ))}
           </div>
         </section>
