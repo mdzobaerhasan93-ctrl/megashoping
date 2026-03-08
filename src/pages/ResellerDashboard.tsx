@@ -126,13 +126,43 @@ export default function ResellerDashboard() {
       
       // Fetch top selling products through referrals
       if (orders && orders.length > 0) {
+        setTotalOrders(orders.length);
         const orderIds = orders.map(o => o.id);
+        
+        // Get order details for dates
+        const { data: orderDetails } = await supabase
+          .from("orders")
+          .select("id, created_at, total")
+          .in("id", orderIds)
+          .order("created_at", { ascending: false });
+        
+        const orderDateMap = new Map<string, string>();
+        if (orderDetails) {
+          orderDetails.forEach(o => orderDateMap.set(o.id, o.created_at));
+          setTotalSalesAmount(orderDetails.reduce((s, o) => s + Number(o.total), 0));
+        }
+        
         const { data: items } = await supabase
           .from("order_items")
-          .select("product_name, quantity, price")
+          .select("order_id, product_name, quantity, price")
           .in("order_id", orderIds);
         
         if (items) {
+          // Total items sold
+          setTotalItemsSold(items.reduce((s, i) => s + i.quantity, 0));
+          
+          // Sales details
+          const details: SalesDetail[] = items.map(item => ({
+            order_id: item.order_id,
+            order_date: orderDateMap.get(item.order_id) || "",
+            product_name: item.product_name,
+            quantity: item.quantity,
+            price: item.price,
+            total: item.price * item.quantity,
+          }));
+          setSalesDetails(details);
+          
+          // Top products
           const productMap = new Map<string, { quantity: number; sales: number }>();
           items.forEach(item => {
             const existing = productMap.get(item.product_name) || { quantity: 0, sales: 0 };
