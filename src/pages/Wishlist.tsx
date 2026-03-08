@@ -6,6 +6,7 @@ import { useWishlist } from "@/hooks/useWishlist";
 import ProductCard from "@/components/product/ProductCard";
 import { Product } from "@/types";
 import { Heart, Loader2 } from "lucide-react";
+import BackButton from "@/components/ui/BackButton";
 
 export default function Wishlist() {
   const { user, loading: authLoading } = useAuth();
@@ -56,6 +57,7 @@ export default function Wishlist() {
 
   return (
     <div className="container py-8 max-w-5xl mx-auto">
+      <BackButton />
       <h1 className="text-2xl font-display font-bold text-foreground mb-6 flex items-center gap-2">
         <Heart className="w-6 h-6 text-destructive" /> My Wishlist
       </h1>

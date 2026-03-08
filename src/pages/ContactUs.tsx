@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Phone, Mail, MapPin, Send, Clock } from "lucide-react";
 import { toast } from "sonner";
+import BackButton from "@/components/ui/BackButton";
 
 export default function ContactUs() {
   const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
@@ -22,6 +23,9 @@ export default function ContactUs() {
 
   return (
     <div className="min-h-[60vh]">
+      <div className="container pt-6">
+        <BackButton />
+      </div>
       {/* Hero */}
       <section className="bg-gradient-primary text-primary-foreground py-16">
         <div className="container text-center">

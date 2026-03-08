@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import BackButton from "@/components/ui/BackButton";
 
 type City = "dhaka" | "outside-dhaka";
 type PaymentMethod = "bkash" | "nagad" | "cod";
@@ -127,6 +128,7 @@ export default function Checkout() {
 
   return (
     <div className="container py-6 max-w-3xl">
+      <BackButton />
       <h1 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-6">Checkout</h1>
 
       {referralCode && (

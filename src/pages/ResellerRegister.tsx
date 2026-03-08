@@ -10,6 +10,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import BackButton from "@/components/ui/BackButton";
 
 const benefits = [
   { icon: "💰", title: "জিরো ইনভেস্টমেন্ট", desc: "কোন পূঁজি লাগবে না, সম্পূর্ণ ফ্রি তে শুরু করুন" },
@@ -109,6 +110,9 @@ export default function ResellerRegister() {
 
   return (
     <div className="min-h-screen">
+      <div className="container pt-6">
+        <BackButton />
+      </div>
       {/* Hero / Registration Card */}
       <section className="container py-8 sm:py-16">
         <div className="max-w-md mx-auto bg-card rounded-xl border border-border p-6 sm:p-8 shadow-card text-center">

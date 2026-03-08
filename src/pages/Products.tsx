@@ -5,6 +5,8 @@ import { categories } from "@/data/categories";
 import { useAllProducts } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
 import { Loader2 } from "lucide-react";
+import BackButton from "@/components/ui/BackButton";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 export default function Products() {
   const [searchParams] = useSearchParams();
@@ -39,6 +41,7 @@ export default function Products() {
 
   return (
     <div className="container py-6">
+      <BackButton />
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
         <Link to="/" className="hover:text-primary">Home</Link>
         <span>/</span>
@@ -62,14 +65,42 @@ export default function Products() {
               </li>
               {categories.map((cat) => (
                 <li key={cat.id}>
-                  <Link
-                    to={`/products?category=${cat.slug}`}
-                    className={`block px-3 py-2 rounded text-sm transition-colors ${
-                      category === cat.slug ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                    }`}
-                  >
-                    {cat.icon} {cat.name}
-                  </Link>
+                  <Collapsible>
+                    <div className="space-y-1">
+                      <Link
+                        to={`/products?category=${cat.slug}`}
+                        className={`block px-3 py-2 rounded text-sm transition-colors ${
+                          category === cat.slug ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                        }`}
+                      >
+                        {cat.icon} {cat.name}
+                      </Link>
+                      {cat.subcategories && cat.subcategories.length > 0 && (
+                        <CollapsibleTrigger className="w-full text-left">
+                          <div className="ml-2 px-3 py-1 rounded text-xs text-muted-foreground hover:text-foreground transition-colors">
+                            + Show subcategories
+                          </div>
+                        </CollapsibleTrigger>
+                      )}
+                      {cat.subcategories && (
+                        <CollapsibleContent>
+                          <div className="ml-6 space-y-1">
+                            {cat.subcategories.map((subcat) => (
+                              <Link
+                                key={subcat.id}
+                                to={`/products?category=${subcat.slug}`}
+                                className={`block px-3 py-2 rounded text-xs transition-colors ${
+                                  category === subcat.slug ? "bg-primary/80 text-primary-foreground" : "hover:bg-muted text-muted-foreground"
+                                }`}
+                              >
+                                {subcat.name}
+                              </Link>
+                            ))}
+                          </div>
+                        </CollapsibleContent>
+                      )}
+                    </div>
+                  </Collapsible>
                 </li>
               ))}
             </ul>

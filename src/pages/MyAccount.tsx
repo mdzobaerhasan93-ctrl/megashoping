@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { User, Package, MapPin, Phone, Mail, Save, Loader2 } from "lucide-react";
+import BackButton from "@/components/ui/BackButton";
 
 export default function MyAccount() {
   const { user, profile, loading: authLoading } = useAuth();
@@ -28,6 +29,7 @@ export default function MyAccount() {
 
   return (
     <div className="container py-8 max-w-4xl mx-auto">
+      <BackButton />
       <h1 className="text-2xl font-display font-bold text-foreground mb-6">My Account</h1>
 
       <div className="flex gap-2 mb-6 border-b border-border">
