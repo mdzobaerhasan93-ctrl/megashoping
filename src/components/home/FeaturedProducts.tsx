@@ -3,14 +3,14 @@ import { useAllProducts } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
 
 export default function FeaturedProducts() {
-  const { products } = useAllProducts();
+  const { products, loading } = useAllProducts();
   const wishlist = useWishlist();
 
   const featured = products
     .filter((p) => p.discountPrice && p.discountPrice < p.price)
     .slice(0, 12);
 
-  if (featured.length === 0) return null;
+  if (!loading && featured.length === 0) return null;
 
   return (
     <section className="container py-8">
