@@ -290,56 +290,28 @@ function ProductsTab() {
     else { toast.success(`${ids.length} products deleted`); setSelectedIds(new Set()); fetchProducts(); }
   };
 
-  const handleBulkAdd = async () => {
-    if (!bulkJson.trim()) return;
+  const handleAutoAdd50 = async () => {
+    if (!confirm("50টি প্রোডাক্ট অটোমেটিক অ্যাড হবে। Continue?")) return;
     setBulkLoading(true);
     try {
-      let items: any[];
-      try {
-        items = JSON.parse(bulkJson);
-      } catch {
-        // Try CSV-like format: name, price, stock, category (one per line)
-        items = bulkJson.trim().split("\n").map((line) => {
-          const parts = line.split(",").map(s => s.trim());
-          return {
-            name: parts[0] || "Product",
-            slug: (parts[0] || "product").toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-            price: Number(parts[1]) || 0,
-            stock: Number(parts[2]) || 0,
-            category: parts[3] || "electronics",
-            description: parts[4] || "",
-            images: [],
-          };
-        });
-      }
-
-      if (!Array.isArray(items)) items = [items];
-      
-      // Ensure each item has required fields
-      const prepared = items.map((item: any, i: number) => ({
-        name: item.name || `Product ${i + 1}`,
-        slug: item.slug || (item.name || `product-${i}`).toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-        price: Number(item.price) || 0,
-        discount_price: item.discount_price ? Number(item.discount_price) : null,
-        stock: Number(item.stock) || 0,
-        category: item.category || "electronics",
-        description: item.description || "",
-        images: item.images || [],
+      const ts = Date.now().toString(36);
+      const prepared = SAMPLE_PRODUCTS.map((item, i) => ({
+        name: item.name,
+        slug: item.name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") + "-" + ts + i,
+        price: item.price,
+        discount_price: item.dp,
+        stock: Math.floor(Math.random() * 150) + 10,
+        category: item.cat,
+        description: `High quality ${item.name}. Best price guaranteed with fast delivery across Bangladesh.`,
+        images: [],
+        rating: Math.round((3.5 + Math.random() * 1.5) * 10) / 10,
+        review_count: Math.floor(Math.random() * 300) + 5,
       }));
-
-      // Insert in batches of 50
-      for (let i = 0; i < prepared.length; i += 50) {
-        const batch = prepared.slice(i, i + 50);
-        const { error } = await supabase.from("products").insert(batch);
-        if (error) { toast.error(`Batch error: ${error.message}`); break; }
-      }
-
-      toast.success(`${prepared.length} products added!`);
-      setBulkJson("");
-      setShowBulkForm(false);
-      fetchProducts();
+      const { error } = await supabase.from("products").insert(prepared);
+      if (error) toast.error(error.message);
+      else { toast.success("50টি প্রোডাক্ট সফলভাবে অ্যাড হয়েছে!"); fetchProducts(); }
     } catch (err: any) {
-      toast.error("Invalid format: " + err.message);
+      toast.error("Error: " + err.message);
     }
     setBulkLoading(false);
   };
