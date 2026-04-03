@@ -353,52 +353,14 @@ function ProductsTab() {
           <button onClick={() => { resetForm(); setShowForm(true); }} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-medium">
             <Plus className="w-4 h-4" /> Add
           </button>
-          <button onClick={() => setShowBulkForm(!showBulkForm)} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-accent text-accent-foreground text-xs sm:text-sm font-medium">
-            <Upload className="w-4 h-4" /> Bulk Add
+          <button 
+            onClick={handleAutoAdd50} 
+            disabled={bulkLoading}
+            className="flex items-center gap-1 px-3 py-2 rounded-lg bg-accent text-accent-foreground text-xs sm:text-sm font-medium disabled:opacity-50"
+          >
+            {bulkLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+            50 Product Add
           </button>
-          {selectedIds.size > 0 && (
-            <button onClick={handleBulkDelete} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-destructive text-destructive-foreground text-xs sm:text-sm font-medium">
-              <Trash2 className="w-4 h-4" /> Delete ({selectedIds.size})
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Search */}
-      <div className="relative mb-4">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search products..."
-          className="w-full pl-9 pr-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-        />
-      </div>
-
-      {/* Bulk Add Form */}
-      {showBulkForm && (
-        <div className="bg-card border border-border rounded-lg p-4 mb-4 space-y-3">
-          <div className="flex justify-between items-center">
-            <h3 className="font-bold text-foreground text-sm">Bulk Add Products</h3>
-            <button onClick={() => setShowBulkForm(false)}><X className="w-5 h-5" /></button>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            JSON format: <code className="bg-muted px-1 rounded">[{`{"name":"...", "price":100, "stock":10, "category":"..."}`}]</code><br/>
-            Or CSV (one per line): <code className="bg-muted px-1 rounded">Product Name, Price, Stock, Category</code>
-          </p>
-          <textarea
-            value={bulkJson}
-            onChange={(e) => setBulkJson(e.target.value)}
-            placeholder={`Product 1, 500, 10, electronics\nProduct 2, 300, 20, fashion`}
-            className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-ring"
-            rows={8}
-          />
-          <button onClick={handleBulkAdd} disabled={bulkLoading} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50 flex items-center gap-2">
-            {bulkLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-            Add All Products
-          </button>
-        </div>
-      )}
 
       {/* Single Product Form */}
       {showForm && (
