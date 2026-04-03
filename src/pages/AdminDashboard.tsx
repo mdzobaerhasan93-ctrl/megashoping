@@ -149,19 +149,71 @@ function DashboardTab() {
   );
 }
 
+/* ── Sample Products for Auto-Add ── */
+const SAMPLE_PRODUCTS = [
+  { name: "Wireless Bluetooth Earbuds Pro", cat: "electronics", price: 1200, dp: 899 },
+  { name: "Smart Watch Ultra Fit", cat: "electronics", price: 3500, dp: 2799 },
+  { name: "USB-C Fast Charger 65W", cat: "electronics", price: 800, dp: 599 },
+  { name: "Portable Power Bank 20000mAh", cat: "electronics", price: 1500, dp: 1199 },
+  { name: "Mechanical Gaming Keyboard RGB", cat: "electronics", price: 2500, dp: 1999 },
+  { name: "Wireless Mouse Ergonomic", cat: "electronics", price: 650, dp: 499 },
+  { name: "HD Webcam 1080p", cat: "electronics", price: 1800, dp: 1399 },
+  { name: "Bluetooth Speaker Waterproof", cat: "electronics", price: 2200, dp: null },
+  { name: "Premium Cotton T-Shirt", cat: "fashion", price: 450, dp: 350 },
+  { name: "Slim Fit Denim Jeans", cat: "fashion", price: 1800, dp: 1399 },
+  { name: "Casual Sneakers Comfort", cat: "fashion", price: 2500, dp: 1899 },
+  { name: "Leather Belt Classic Brown", cat: "fashion", price: 600, dp: 450 },
+  { name: "Aviator Sunglasses UV400", cat: "fashion", price: 800, dp: null },
+  { name: "Running Shoes Breathable", cat: "fashion", price: 3200, dp: 2499 },
+  { name: "Cotton Polo Shirt Premium", cat: "fashion", price: 750, dp: 599 },
+  { name: "Bedsheet Set 100% Cotton", cat: "home-living", price: 1200, dp: 899 },
+  { name: "Memory Foam Pillow Comfort", cat: "home-living", price: 900, dp: 699 },
+  { name: "LED Table Lamp Modern", cat: "home-living", price: 1100, dp: 849 },
+  { name: "Stainless Steel Water Bottle", cat: "home-living", price: 400, dp: 299 },
+  { name: "Non-Stick Cookware Set 5pc", cat: "home-living", price: 3500, dp: 2799 },
+  { name: "Kitchen Knife Set Premium", cat: "home-living", price: 1500, dp: null },
+  { name: "Vacuum Cleaner Cordless", cat: "home-living", price: 8500, dp: 6999 },
+  { name: "Face Wash Gentle Cleanser", cat: "beauty", price: 350, dp: 249 },
+  { name: "Moisturizer SPF 30", cat: "beauty", price: 500, dp: 399 },
+  { name: "Vitamin C Serum Glow", cat: "beauty", price: 800, dp: 599 },
+  { name: "Hair Oil Argan Organic", cat: "beauty", price: 650, dp: null },
+  { name: "Lipstick Matte Long Lasting", cat: "beauty", price: 400, dp: 299 },
+  { name: "Makeup Brush Set 12pc", cat: "beauty", price: 1200, dp: 899 },
+  { name: "Sunscreen Gel SPF 50", cat: "beauty", price: 450, dp: 349 },
+  { name: "Yoga Mat Non-Slip Premium", cat: "sports", price: 900, dp: 699 },
+  { name: "Resistance Bands Set 5pc", cat: "sports", price: 500, dp: 399 },
+  { name: "Dumbbell Set Adjustable", cat: "sports", price: 3500, dp: 2799 },
+  { name: "Football Official Size 5", cat: "sports", price: 1200, dp: null },
+  { name: "Cricket Bat English Willow", cat: "sports", price: 5500, dp: 4499 },
+  { name: "Swimming Goggles Anti-Fog", cat: "sports", price: 600, dp: 449 },
+  { name: "Fitness Tracker Band Smart", cat: "sports", price: 2000, dp: 1599 },
+  { name: "Bengali Novel Collection Box", cat: "books", price: 800, dp: 599 },
+  { name: "English Grammar Guide Book", cat: "books", price: 350, dp: null },
+  { name: "Self-Help Best Seller 2024", cat: "books", price: 500, dp: 399 },
+  { name: "Programming Basics Python", cat: "books", price: 650, dp: 499 },
+  { name: "Cooking Recipe Book Bengali", cat: "books", price: 400, dp: 299 },
+  { name: "Basmati Rice Premium 5kg", cat: "groceries", price: 800, dp: 699 },
+  { name: "Mustard Oil Pure 1L", cat: "groceries", price: 250, dp: null },
+  { name: "Green Tea Organic 100 Bags", cat: "groceries", price: 450, dp: 349 },
+  { name: "Honey Pure Raw 500g", cat: "groceries", price: 500, dp: 399 },
+  { name: "Mixed Nuts Dry Fruits 500g", cat: "groceries", price: 1200, dp: 899 },
+  { name: "Building Blocks 500pc Set", cat: "toys-games", price: 1500, dp: 1199 },
+  { name: "RC Car Off-Road Monster", cat: "toys-games", price: 2500, dp: 1999 },
+  { name: "Puzzle 1000 Pieces Art", cat: "toys-games", price: 800, dp: null },
+  { name: "Science Experiment Kit Kids", cat: "toys-games", price: 1200, dp: 899 },
+];
+
 /* ── Products with Bulk Operations ── */
 function ProductsTab() {
   const [products, setProducts] = useState<any[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [showBulkForm, setShowBulkForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [form, setForm] = useState({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "" });
   const [imageFiles, setImageFiles] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [bulkJson, setBulkJson] = useState("");
   const [bulkLoading, setBulkLoading] = useState(false);
 
   const fetchProducts = useCallback(async () => {
