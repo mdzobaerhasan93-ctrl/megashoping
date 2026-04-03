@@ -361,6 +361,24 @@ function ProductsTab() {
             {bulkLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
             50 Product Add
           </button>
+          {selectedIds.size > 0 && (
+            <button onClick={handleBulkDelete} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-destructive text-destructive-foreground text-xs sm:text-sm font-medium">
+              <Trash2 className="w-4 h-4" /> Delete ({selectedIds.size})
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Search */}
+      <div className="relative mb-4">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search products..."
+          className="w-full pl-9 pr-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        />
+      </div>
 
       {/* Single Product Form */}
       {showForm && (
