@@ -67,7 +67,7 @@ const App = () => (
                 }
               />
             </Routes>
-            <ChatBot />
+            
           </CartProvider>
         </AuthProvider>
       </BrowserRouter>
