@@ -1,10 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { categories } from "@/data/categories";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Package, ShoppingCart, Users, DollarSign, LogOut, Image, UserCheck, Plus, Pencil, Trash2, X, Check, XCircle, Bell } from "lucide-react";
+import {
+  Package, ShoppingCart, Users, DollarSign, LogOut, Image,
+  UserCheck, Plus, Pencil, Trash2, X, Check, XCircle, Bell,
+  Menu, ChevronLeft, Upload, Search, CheckSquare, Square,
+  Loader2
+} from "lucide-react";
 
 type Tab = "dashboard" | "products" | "orders" | "banners" | "resellers" | "notifications";
 
@@ -12,6 +17,7 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const { user, isAdmin, loading, rolesLoaded, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState<Tab>("dashboard");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     if (!loading && rolesLoaded && (!user || !isAdmin)) {
@@ -20,7 +26,12 @@ export default function AdminDashboard() {
     }
   }, [loading, rolesLoaded, user, isAdmin, navigate]);
 
-  if (loading || !rolesLoaded) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (loading || !rolesLoaded)
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
   if (!isAdmin) return null;
 
   const handleLogout = async () => {
@@ -38,53 +49,73 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="bg-gradient-dark text-primary-foreground">
-        <div className="container flex items-center justify-between py-4">
+    <div className="min-h-screen bg-background flex">
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+      )}
+
+      {/* Sidebar */}
+      <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-card border-r border-border transform transition-transform lg:transform-none ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
+        <div className="flex items-center justify-between p-4 border-b border-border">
           <div>
-            <h1 className="text-lg font-display font-bold">Admin Dashboard</h1>
-            <p className="text-xs opacity-70">Mega Multi Shop</p>
+            <h1 className="text-base font-display font-bold text-foreground">Admin Panel</h1>
+            <p className="text-[11px] text-muted-foreground">Mega Multi Shop</p>
           </div>
-          <button onClick={handleLogout} className="flex items-center gap-2 text-sm opacity-80 hover:opacity-100 transition-opacity">
-            <LogOut className="w-4 h-4" /> Logout
+          <button onClick={() => setSidebarOpen(false)} className="lg:hidden p-1">
+            <X className="w-5 h-5" />
           </button>
         </div>
-      </header>
-
-      {/* Tab navigation */}
-      <div className="bg-card border-b border-border">
-        <div className="container flex gap-1 overflow-x-auto">
+        <nav className="p-2 space-y-1">
           {tabs.map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
+              onClick={() => { setActiveTab(tab.id); setSidebarOpen(false); }}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                 activeTab === tab.id
-                  ? "border-primary text-primary"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
               }`}
             >
               <tab.icon className="w-4 h-4" />
               {tab.label}
             </button>
           ))}
+        </nav>
+        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-border">
+          <button onClick={handleLogout} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+            <LogOut className="w-4 h-4" /> Logout
+          </button>
         </div>
-      </div>
+      </aside>
 
-      <div className="container py-6">
-        {activeTab === "dashboard" && <DashboardTab />}
-        {activeTab === "products" && <ProductsTab />}
-        {activeTab === "orders" && <OrdersTab />}
-        {activeTab === "banners" && <BannersTab />}
-        {activeTab === "resellers" && <ResellersTab />}
-        {activeTab === "notifications" && <NotificationsTab />}
+      {/* Main content */}
+      <div className="flex-1 min-w-0">
+        {/* Top bar */}
+        <header className="sticky top-0 z-30 bg-card border-b border-border px-4 py-3 flex items-center gap-3">
+          <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-1.5 rounded-lg hover:bg-muted">
+            <Menu className="w-5 h-5" />
+          </button>
+          <h2 className="text-base font-display font-bold text-foreground capitalize">{activeTab}</h2>
+        </header>
+
+        <div className="p-3 sm:p-6">
+          {activeTab === "dashboard" && <DashboardTab />}
+          {activeTab === "products" && <ProductsTab />}
+          {activeTab === "orders" && <OrdersTab />}
+          {activeTab === "banners" && <BannersTab />}
+          {activeTab === "resellers" && <ResellersTab />}
+          {activeTab === "notifications" && <NotificationsTab />}
+        </div>
       </div>
     </div>
   );
 }
 
+/* ── Dashboard ── */
 function DashboardTab() {
   const [stats, setStats] = useState({ products: 0, orders: 0, revenue: 0 });
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
@@ -95,40 +126,52 @@ function DashboardTab() {
       ]);
       const revenue = rev?.reduce((s: number, o: any) => s + Number(o.total), 0) || 0;
       setStats({ products: pc || 0, orders: oc || 0, revenue });
+      setLoading(false);
     })();
   }, []);
 
+  if (loading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
       {[
         { label: "Products", value: stats.products, icon: Package, color: "text-primary" },
         { label: "Orders", value: stats.orders, icon: ShoppingCart, color: "text-success" },
         { label: "Revenue", value: `৳${stats.revenue.toLocaleString()}`, icon: DollarSign, color: "text-accent" },
       ].map((s) => (
-        <div key={s.label} className="bg-card rounded-lg border border-border p-5 shadow-card">
-          <s.icon className={`w-6 h-6 ${s.color} mb-2`} />
-          <p className="text-2xl font-bold text-foreground">{s.value}</p>
-          <p className="text-sm text-muted-foreground">{s.label}</p>
+        <div key={s.label} className="bg-card rounded-lg border border-border p-4 sm:p-5 shadow-card">
+          <s.icon className={`w-5 h-5 sm:w-6 sm:h-6 ${s.color} mb-2`} />
+          <p className="text-xl sm:text-2xl font-bold text-foreground">{s.value}</p>
+          <p className="text-xs sm:text-sm text-muted-foreground">{s.label}</p>
         </div>
       ))}
     </div>
   );
 }
 
+/* ── Products with Bulk Operations ── */
 function ProductsTab() {
   const [products, setProducts] = useState<any[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [showBulkForm, setShowBulkForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [form, setForm] = useState({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "" });
   const [imageFiles, setImageFiles] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [search, setSearch] = useState("");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkJson, setBulkJson] = useState("");
+  const [bulkLoading, setBulkLoading] = useState(false);
 
-  const fetchProducts = async () => {
-    const { data } = await supabase.from("products").select("*").order("created_at", { ascending: false }).limit(100);
+  const fetchProducts = useCallback(async () => {
+    setLoadingProducts(true);
+    const { data } = await supabase.from("products").select("*").order("created_at", { ascending: false });
     if (data) setProducts(data);
-  };
+    setLoadingProducts(false);
+  }, []);
 
-  useEffect(() => { fetchProducts(); }, []);
+  useEffect(() => { fetchProducts(); }, [fetchProducts]);
 
   const resetForm = () => {
     setForm({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "" });
@@ -141,22 +184,20 @@ function ProductsTab() {
     const files = e.target.files;
     if (!files) return;
     setUploading(true);
-    const promises = Array.from(files).map((file) => {
-      return new Promise<string>((resolve) => {
+    const promises = Array.from(files).map((file) =>
+      new Promise<string>((resolve) => {
         const reader = new FileReader();
         reader.onloadend = () => resolve(reader.result as string);
         reader.readAsDataURL(file);
-      });
-    });
+      })
+    );
     Promise.all(promises).then((results) => {
       setImageFiles((prev) => [...prev, ...results]);
       setUploading(false);
     });
   };
 
-  const removeImage = (index: number) => {
-    setImageFiles((prev) => prev.filter((_, i) => i !== index));
-  };
+  const removeImage = (index: number) => setImageFiles((prev) => prev.filter((_, i) => i !== index));
 
   const handleSave = async () => {
     const slug = form.slug || form.name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
@@ -170,7 +211,6 @@ function ProductsTab() {
       description: form.description,
       images: imageFiles.length > 0 ? imageFiles : [],
     };
-
     if (editing) {
       const { error } = await supabase.from("products").update(payload).eq("id", editing.id);
       if (error) toast.error(error.message);
@@ -186,40 +226,164 @@ function ProductsTab() {
     if (!confirm("Delete this product?")) return;
     const { error } = await supabase.from("products").delete().eq("id", id);
     if (error) toast.error(error.message);
-    else { toast.success("Product deleted"); fetchProducts(); }
+    else { toast.success("Deleted"); fetchProducts(); }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+    if (!confirm(`Delete ${selectedIds.size} products?`)) return;
+    const ids = Array.from(selectedIds);
+    const { error } = await supabase.from("products").delete().in("id", ids);
+    if (error) toast.error(error.message);
+    else { toast.success(`${ids.length} products deleted`); setSelectedIds(new Set()); fetchProducts(); }
+  };
+
+  const handleBulkAdd = async () => {
+    if (!bulkJson.trim()) return;
+    setBulkLoading(true);
+    try {
+      let items: any[];
+      try {
+        items = JSON.parse(bulkJson);
+      } catch {
+        // Try CSV-like format: name, price, stock, category (one per line)
+        items = bulkJson.trim().split("\n").map((line) => {
+          const parts = line.split(",").map(s => s.trim());
+          return {
+            name: parts[0] || "Product",
+            slug: (parts[0] || "product").toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+            price: Number(parts[1]) || 0,
+            stock: Number(parts[2]) || 0,
+            category: parts[3] || "electronics",
+            description: parts[4] || "",
+            images: [],
+          };
+        });
+      }
+
+      if (!Array.isArray(items)) items = [items];
+      
+      // Ensure each item has required fields
+      const prepared = items.map((item: any, i: number) => ({
+        name: item.name || `Product ${i + 1}`,
+        slug: item.slug || (item.name || `product-${i}`).toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        price: Number(item.price) || 0,
+        discount_price: item.discount_price ? Number(item.discount_price) : null,
+        stock: Number(item.stock) || 0,
+        category: item.category || "electronics",
+        description: item.description || "",
+        images: item.images || [],
+      }));
+
+      // Insert in batches of 50
+      for (let i = 0; i < prepared.length; i += 50) {
+        const batch = prepared.slice(i, i + 50);
+        const { error } = await supabase.from("products").insert(batch);
+        if (error) { toast.error(`Batch error: ${error.message}`); break; }
+      }
+
+      toast.success(`${prepared.length} products added!`);
+      setBulkJson("");
+      setShowBulkForm(false);
+      fetchProducts();
+    } catch (err: any) {
+      toast.error("Invalid format: " + err.message);
+    }
+    setBulkLoading(false);
   };
 
   const startEdit = (p: any) => {
     setForm({
-      name: p.name,
-      slug: p.slug,
-      price: String(p.price),
+      name: p.name, slug: p.slug, price: String(p.price),
       discount_price: p.discount_price ? String(p.discount_price) : "",
-      stock: String(p.stock),
-      category: p.category,
-      description: p.description || "",
+      stock: String(p.stock), category: p.category, description: p.description || "",
     });
     setImageFiles(p.images || []);
     setEditing(p);
     setShowForm(true);
   };
 
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    if (selectedIds.size === filtered.length) setSelectedIds(new Set());
+    else setSelectedIds(new Set(filtered.map(p => p.id)));
+  };
+
+  const filtered = products.filter(p =>
+    !search || p.name.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase())
+  );
+
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-display font-bold text-foreground">Products ({products.length})</h2>
-        <button onClick={() => { resetForm(); setShowForm(true); }} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium">
-          <Plus className="w-4 h-4" /> Add Product
-        </button>
+      {/* Action bar */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
+        <h2 className="text-base sm:text-lg font-display font-bold text-foreground">Products ({products.length})</h2>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => { resetForm(); setShowForm(true); }} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-medium">
+            <Plus className="w-4 h-4" /> Add
+          </button>
+          <button onClick={() => setShowBulkForm(!showBulkForm)} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-accent text-accent-foreground text-xs sm:text-sm font-medium">
+            <Upload className="w-4 h-4" /> Bulk Add
+          </button>
+          {selectedIds.size > 0 && (
+            <button onClick={handleBulkDelete} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-destructive text-destructive-foreground text-xs sm:text-sm font-medium">
+              <Trash2 className="w-4 h-4" /> Delete ({selectedIds.size})
+            </button>
+          )}
+        </div>
       </div>
 
-      {showForm && (
-        <div className="bg-card border border-border rounded-lg p-5 mb-4 space-y-3">
+      {/* Search */}
+      <div className="relative mb-4">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search products..."
+          className="w-full pl-9 pr-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        />
+      </div>
+
+      {/* Bulk Add Form */}
+      {showBulkForm && (
+        <div className="bg-card border border-border rounded-lg p-4 mb-4 space-y-3">
           <div className="flex justify-between items-center">
-            <h3 className="font-bold text-foreground">{editing ? "Edit Product" : "New Product"}</h3>
+            <h3 className="font-bold text-foreground text-sm">Bulk Add Products</h3>
+            <button onClick={() => setShowBulkForm(false)}><X className="w-5 h-5" /></button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            JSON format: <code className="bg-muted px-1 rounded">[{`{"name":"...", "price":100, "stock":10, "category":"..."}`}]</code><br/>
+            Or CSV (one per line): <code className="bg-muted px-1 rounded">Product Name, Price, Stock, Category</code>
+          </p>
+          <textarea
+            value={bulkJson}
+            onChange={(e) => setBulkJson(e.target.value)}
+            placeholder={`Product 1, 500, 10, electronics\nProduct 2, 300, 20, fashion`}
+            className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-ring"
+            rows={8}
+          />
+          <button onClick={handleBulkAdd} disabled={bulkLoading} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50 flex items-center gap-2">
+            {bulkLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+            Add All Products
+          </button>
+        </div>
+      )}
+
+      {/* Single Product Form */}
+      {showForm && (
+        <div className="bg-card border border-border rounded-lg p-4 mb-4 space-y-3">
+          <div className="flex justify-between items-center">
+            <h3 className="font-bold text-foreground text-sm">{editing ? "Edit Product" : "New Product"}</h3>
             <button onClick={resetForm}><X className="w-5 h-5" /></button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
               { key: "name", label: "Name", type: "text" },
               { key: "slug", label: "Slug", type: "text" },
@@ -234,7 +398,6 @@ function ProductsTab() {
                   value={(form as any)[f.key]}
                   onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
                   className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                  maxLength={200}
                 />
               </div>
             ))}
@@ -259,92 +422,143 @@ function ProductsTab() {
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               rows={3}
-              maxLength={2000}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-muted-foreground mb-1">Product Images</label>
-            <div className="flex flex-wrap gap-3 mb-2">
+            <label className="block text-xs font-medium text-muted-foreground mb-1">Images</label>
+            <div className="flex flex-wrap gap-2 mb-2">
               {imageFiles.map((img, i) => (
-                <div key={i} className="relative w-20 h-20 rounded-lg border border-border overflow-hidden group">
-                  <img src={img} alt={`Product ${i + 1}`} className="w-full h-full object-cover" />
-                  <button
-                    onClick={() => removeImage(i)}
-                    className="absolute top-0.5 right-0.5 p-0.5 rounded-full bg-destructive text-destructive-foreground opacity-0 group-hover:opacity-100 transition-opacity"
-                  >
+                <div key={i} className="relative w-16 h-16 rounded-lg border border-border overflow-hidden group">
+                  <img src={img} alt="" className="w-full h-full object-cover" />
+                  <button onClick={() => removeImage(i)} className="absolute top-0.5 right-0.5 p-0.5 rounded-full bg-destructive text-destructive-foreground opacity-0 group-hover:opacity-100 transition-opacity">
                     <X className="w-3 h-3" />
                   </button>
                 </div>
               ))}
-              <label className="w-20 h-20 rounded-lg border-2 border-dashed border-border flex flex-col items-center justify-center cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors">
-                <Plus className="w-5 h-5 text-muted-foreground" />
-                <span className="text-[10px] text-muted-foreground mt-0.5">{uploading ? "..." : "Upload"}</span>
+              <label className="w-16 h-16 rounded-lg border-2 border-dashed border-border flex flex-col items-center justify-center cursor-pointer hover:border-primary transition-colors">
+                <Plus className="w-4 h-4 text-muted-foreground" />
+                <span className="text-[9px] text-muted-foreground">{uploading ? "..." : "Add"}</span>
                 <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
               </label>
             </div>
-            <p className="text-xs text-muted-foreground">Upload product images (JPG, PNG). Multiple images supported.</p>
           </div>
-          <button onClick={handleSave} className="px-6 py-2.5 rounded-lg bg-primary text-primary-foreground font-medium text-sm">
-            {editing ? "Update" : "Create"} Product
+          <button onClick={handleSave} className="px-5 py-2 rounded-lg bg-primary text-primary-foreground font-medium text-sm">
+            {editing ? "Update" : "Create"}
           </button>
         </div>
       )}
 
-      <div className="bg-card border border-border rounded-lg overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/50">
-              <th className="text-left p-3 font-medium text-muted-foreground">Image</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Name</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Category</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Price</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Stock</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {products.map((p) => (
-              <tr key={p.id} className="border-b border-border last:border-0">
-                <td className="p-3">
-                  {p.images?.[0] ? (
-                    <img src={p.images[0]} alt={p.name} className="w-10 h-10 rounded object-cover" />
-                  ) : (
-                    <div className="w-10 h-10 rounded bg-muted flex items-center justify-center text-xs text-muted-foreground">—</div>
-                  )}
-                </td>
-                <td className="p-3 font-medium text-foreground">{p.name}</td>
-                <td className="p-3 text-muted-foreground">{p.category}</td>
-                <td className="p-3">
-                  {p.discount_price ? (
-                    <><span className="line-through text-muted-foreground mr-1">৳{p.price}</span><span className="text-primary font-medium">৳{p.discount_price}</span></>
-                  ) : (
-                    <span>৳{p.price}</span>
-                  )}
-                </td>
-                <td className="p-3">{p.stock}</td>
-                <td className="p-3 flex gap-2">
-                  <button onClick={() => startEdit(p)} className="p-1.5 rounded bg-primary/10 text-primary hover:bg-primary/20"><Pencil className="w-4 h-4" /></button>
-                  <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20"><Trash2 className="w-4 h-4" /></button>
-                </td>
-              </tr>
-            ))}
-            {products.length === 0 && (
-              <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">No products yet</td></tr>
+      {/* Products List */}
+      {loadingProducts ? (
+        <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
+      ) : (
+        <>
+          {/* Mobile: Card layout */}
+          <div className="block lg:hidden space-y-2">
+            {filtered.length > 0 && (
+              <button onClick={toggleAll} className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
+                {selectedIds.size === filtered.length ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+                Select All
+              </button>
             )}
-          </tbody>
-        </table>
-      </div>
+            {filtered.map((p) => (
+              <div key={p.id} className="bg-card border border-border rounded-lg p-3 flex items-center gap-3">
+                <button onClick={() => toggleSelect(p.id)} className="flex-shrink-0">
+                  {selectedIds.has(p.id) ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4 text-muted-foreground" />}
+                </button>
+                {p.images?.[0] ? (
+                  <img src={p.images[0]} alt={p.name} className="w-12 h-12 rounded object-cover flex-shrink-0" />
+                ) : (
+                  <div className="w-12 h-12 rounded bg-muted flex items-center justify-center text-xs text-muted-foreground flex-shrink-0">—</div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-foreground text-sm truncate">{p.name}</p>
+                  <p className="text-xs text-muted-foreground">{p.category} • Stock: {p.stock}</p>
+                  <p className="text-sm font-medium text-primary">
+                    {p.discount_price ? (
+                      <><span className="line-through text-muted-foreground mr-1">৳{p.price}</span>৳{p.discount_price}</>
+                    ) : `৳${p.price}`}
+                  </p>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <button onClick={() => startEdit(p)} className="p-1.5 rounded bg-primary/10 text-primary"><Pencil className="w-3.5 h-3.5" /></button>
+                  <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded bg-destructive/10 text-destructive"><Trash2 className="w-3.5 h-3.5" /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop: Table layout */}
+          <div className="hidden lg:block bg-card border border-border rounded-lg overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border bg-muted/50">
+                  <th className="p-3 w-10">
+                    <button onClick={toggleAll}>
+                      {selectedIds.size === filtered.length && filtered.length > 0 ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4 text-muted-foreground" />}
+                    </button>
+                  </th>
+                  <th className="text-left p-3 font-medium text-muted-foreground">Image</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground">Name</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground">Category</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground">Price</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground">Stock</th>
+                  <th className="text-left p-3 font-medium text-muted-foreground">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((p) => (
+                  <tr key={p.id} className={`border-b border-border last:border-0 ${selectedIds.has(p.id) ? "bg-primary/5" : ""}`}>
+                    <td className="p-3">
+                      <button onClick={() => toggleSelect(p.id)}>
+                        {selectedIds.has(p.id) ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4 text-muted-foreground" />}
+                      </button>
+                    </td>
+                    <td className="p-3">
+                      {p.images?.[0] ? (
+                        <img src={p.images[0]} alt={p.name} className="w-10 h-10 rounded object-cover" />
+                      ) : (
+                        <div className="w-10 h-10 rounded bg-muted flex items-center justify-center text-xs text-muted-foreground">—</div>
+                      )}
+                    </td>
+                    <td className="p-3 font-medium text-foreground">{p.name}</td>
+                    <td className="p-3 text-muted-foreground">{p.category}</td>
+                    <td className="p-3">
+                      {p.discount_price ? (
+                        <><span className="line-through text-muted-foreground mr-1">৳{p.price}</span><span className="text-primary font-medium">৳{p.discount_price}</span></>
+                      ) : <span>৳{p.price}</span>}
+                    </td>
+                    <td className="p-3">{p.stock}</td>
+                    <td className="p-3">
+                      <div className="flex gap-1">
+                        <button onClick={() => startEdit(p)} className="p-1.5 rounded bg-primary/10 text-primary hover:bg-primary/20"><Pencil className="w-4 h-4" /></button>
+                        <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20"><Trash2 className="w-4 h-4" /></button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {filtered.length === 0 && (
+                  <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No products found</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
+/* ── Orders ── */
 function OrdersTab() {
   const [orders, setOrders] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(100);
+      const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
       if (data) setOrders(data);
+      setLoading(false);
     })();
   }, []);
 
@@ -365,10 +579,43 @@ function OrdersTab() {
     cancelled: "bg-destructive/10 text-destructive",
   };
 
+  if (loading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
+
   return (
     <div>
-      <h2 className="text-lg font-display font-bold text-foreground mb-4">Orders ({orders.length})</h2>
-      <div className="bg-card border border-border rounded-lg overflow-x-auto">
+      <h2 className="text-base sm:text-lg font-display font-bold text-foreground mb-4">Orders ({orders.length})</h2>
+
+      {/* Mobile cards */}
+      <div className="block lg:hidden space-y-2">
+        {orders.map((o) => (
+          <div key={o.id} className="bg-card border border-border rounded-lg p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-xs text-primary">{o.tracking_id || "—"}</span>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[o.order_status] || ""}`}>{o.order_status}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-foreground">{o.full_name}</p>
+                <p className="text-xs text-muted-foreground">{o.phone}</p>
+              </div>
+              <p className="font-bold text-foreground">৳{o.total}</p>
+            </div>
+            <select
+              value={o.order_status}
+              onChange={(e) => updateStatus(o.id, "order_status", e.target.value)}
+              className="w-full px-2 py-1.5 rounded border border-input bg-background text-xs"
+            >
+              {["pending", "confirmed", "shipped", "delivered", "cancelled"].map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+        ))}
+        {orders.length === 0 && <p className="text-center text-muted-foreground py-8">No orders yet</p>}
+      </div>
+
+      {/* Desktop table */}
+      <div className="hidden lg:block bg-card border border-border rounded-lg overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border bg-muted/50">
@@ -394,9 +641,7 @@ function OrdersTab() {
                   </span>
                 </td>
                 <td className="p-3">
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[o.order_status] || ""}`}>
-                    {o.order_status}
-                  </span>
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[o.order_status] || ""}`}>{o.order_status}</span>
                 </td>
                 <td className="p-3">
                   <select
@@ -421,6 +666,7 @@ function OrdersTab() {
   );
 }
 
+/* ── Banners ── */
 function BannersTab() {
   const [banners, setBanners] = useState<any[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -435,10 +681,8 @@ function BannersTab() {
 
   const handleSave = async () => {
     const { error } = await supabase.from("banners").insert({
-      title: form.title,
-      image_url: form.image_url,
-      link: form.link || null,
-      sort_order: Number(form.sort_order) || 0,
+      title: form.title, image_url: form.image_url,
+      link: form.link || null, sort_order: Number(form.sort_order) || 0,
     });
     if (error) toast.error(error.message);
     else { toast.success("Banner added"); setShowForm(false); setForm({ title: "", image_url: "", link: "", sort_order: "0" }); fetchBanners(); }
@@ -450,7 +694,7 @@ function BannersTab() {
   };
 
   const deleteBanner = async (id: string) => {
-    if (!confirm("Delete this banner?")) return;
+    if (!confirm("Delete?")) return;
     await supabase.from("banners").delete().eq("id", id);
     fetchBanners();
   };
@@ -458,14 +702,14 @@ function BannersTab() {
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-display font-bold text-foreground">Banners</h2>
-        <button onClick={() => setShowForm(true)} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium">
-          <Plus className="w-4 h-4" /> Add Banner
+        <h2 className="text-base sm:text-lg font-display font-bold text-foreground">Banners</h2>
+        <button onClick={() => setShowForm(true)} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-medium">
+          <Plus className="w-4 h-4" /> Add
         </button>
       </div>
 
       {showForm && (
-        <div className="bg-card border border-border rounded-lg p-5 mb-4 space-y-3">
+        <div className="bg-card border border-border rounded-lg p-4 mb-4 space-y-3">
           {[
             { key: "title", label: "Title" },
             { key: "image_url", label: "Image URL" },
@@ -478,7 +722,6 @@ function BannersTab() {
                 value={(form as any)[f.key]}
                 onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
                 className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm"
-                maxLength={500}
               />
             </div>
           ))}
@@ -489,20 +732,22 @@ function BannersTab() {
         </div>
       )}
 
-      <div className="space-y-3">
+      <div className="space-y-2">
         {banners.map((b) => (
-          <div key={b.id} className="bg-card border border-border rounded-lg p-4 flex items-center gap-4">
-            <img src={b.image_url} alt={b.title} className="w-24 h-16 object-cover rounded" onError={(e) => { (e.target as HTMLImageElement).src = "/placeholder.svg"; }} />
+          <div key={b.id} className="bg-card border border-border rounded-lg p-3 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+            <img src={b.image_url} alt={b.title} className="w-full sm:w-24 h-20 sm:h-16 object-cover rounded" onError={(e) => { (e.target as HTMLImageElement).src = "/placeholder.svg"; }} />
             <div className="flex-1">
-              <p className="font-medium text-foreground">{b.title}</p>
+              <p className="font-medium text-foreground text-sm">{b.title}</p>
               <p className="text-xs text-muted-foreground">{b.is_active ? "Active" : "Inactive"}</p>
             </div>
-            <button onClick={() => toggleActive(b.id, b.is_active)} className={`px-3 py-1 rounded text-xs font-medium ${b.is_active ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}>
-              {b.is_active ? "Active" : "Inactive"}
-            </button>
-            <button onClick={() => deleteBanner(b.id)} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20">
-              <Trash2 className="w-4 h-4" />
-            </button>
+            <div className="flex gap-2">
+              <button onClick={() => toggleActive(b.id, b.is_active)} className={`px-3 py-1 rounded text-xs font-medium ${b.is_active ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}>
+                {b.is_active ? "Active" : "Inactive"}
+              </button>
+              <button onClick={() => deleteBanner(b.id)} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20">
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         ))}
         {banners.length === 0 && <p className="text-center text-muted-foreground py-8">No banners yet</p>}
@@ -511,6 +756,7 @@ function BannersTab() {
   );
 }
 
+/* ── Resellers ── */
 function ResellersTab() {
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
@@ -531,13 +777,13 @@ function ResellersTab() {
   const handleApprove = async (reg: any) => {
     await supabase.from("reseller_registrations").update({ status: "approved" }).eq("id", reg.id);
     await supabase.from("user_roles").insert({ user_id: reg.user_id, role: "reseller" as any });
-    toast.success("Reseller approved");
+    toast.success("Approved");
     fetchRegistrations();
   };
 
   const handleReject = async (id: string) => {
     await supabase.from("reseller_registrations").update({ status: "rejected" }).eq("id", id);
-    toast.success("Registration rejected");
+    toast.success("Rejected");
     fetchRegistrations();
   };
 
@@ -558,127 +804,72 @@ function ResellersTab() {
 
   return (
     <div>
-      <div className="flex gap-2 mb-4">
+      <div className="flex gap-2 mb-4 flex-wrap">
         <button onClick={() => setActiveSubTab("registrations")}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${activeSubTab === "registrations" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
+          className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors ${activeSubTab === "registrations" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
           Registrations ({registrations.length})
         </button>
         <button onClick={() => setActiveSubTab("withdrawals")}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${activeSubTab === "withdrawals" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
+          className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors ${activeSubTab === "withdrawals" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
           Withdrawals ({withdrawals.length})
         </button>
       </div>
 
       {activeSubTab === "registrations" && (
-        <>
-          <h2 className="text-lg font-display font-bold text-foreground mb-4">Reseller Registrations</h2>
-          <div className="bg-card border border-border rounded-lg overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border bg-muted/50">
-                  <th className="text-left p-3 font-medium text-muted-foreground">User ID</th>
-                  <th className="text-left p-3 font-medium text-muted-foreground">Status</th>
-                  <th className="text-left p-3 font-medium text-muted-foreground">Date</th>
-                  <th className="text-left p-3 font-medium text-muted-foreground">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {registrations.map((r) => (
-                  <tr key={r.id} className="border-b border-border last:border-0">
-                    <td className="p-3 text-foreground text-xs font-mono">{r.user_id.slice(0, 8)}...</td>
-                    <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[r.status]}`}>{r.status}</span>
-                    </td>
-                    <td className="p-3 text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</td>
-                    <td className="p-3 flex gap-2">
-                      {r.status === "pending" && (
-                        <>
-                          <button onClick={() => handleApprove(r)} className="p-1.5 rounded bg-success/10 text-success hover:bg-success/20"><Check className="w-4 h-4" /></button>
-                          <button onClick={() => handleReject(r.id)} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20"><XCircle className="w-4 h-4" /></button>
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-                {registrations.length === 0 && (
-                  <tr><td colSpan={4} className="p-8 text-center text-muted-foreground">No registrations</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </>
+        <div className="space-y-2">
+          {registrations.map((r) => (
+            <div key={r.id} className="bg-card border border-border rounded-lg p-3 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              <div className="flex-1">
+                <p className="text-xs font-mono text-foreground">{r.user_id.slice(0, 8)}...</p>
+                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[r.status]}`}>{r.status}</span>
+                <p className="text-xs text-muted-foreground mt-1">{new Date(r.created_at).toLocaleDateString()}</p>
+              </div>
+              {r.status === "pending" && (
+                <div className="flex gap-2">
+                  <button onClick={() => handleApprove(r)} className="p-1.5 rounded bg-success/10 text-success hover:bg-success/20"><Check className="w-4 h-4" /></button>
+                  <button onClick={() => handleReject(r.id)} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20"><XCircle className="w-4 h-4" /></button>
+                </div>
+              )}
+            </div>
+          ))}
+          {registrations.length === 0 && <p className="text-center text-muted-foreground py-8">No registrations</p>}
+        </div>
       )}
 
       {activeSubTab === "withdrawals" && (
-        <>
-          <h2 className="text-lg font-display font-bold text-foreground mb-4">Withdrawal Requests</h2>
-          <div className="bg-card border border-border rounded-lg overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border bg-muted/50">
-                  <th className="text-left p-3 font-medium text-muted-foreground">Reseller ID</th>
-                  <th className="text-left p-3 font-medium text-muted-foreground">Amount</th>
-                  <th className="text-left p-3 font-medium text-muted-foreground">Method</th>
-                  <th className="text-left p-3 font-medium text-muted-foreground">Details</th>
-                  <th className="text-left p-3 font-medium text-muted-foreground">Status</th>
-                  <th className="text-left p-3 font-medium text-muted-foreground">Date</th>
-                  <th className="text-left p-3 font-medium text-muted-foreground">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {withdrawals.map((w) => (
-                  <tr key={w.id} className="border-b border-border last:border-0">
-                    <td className="p-3 text-foreground text-xs font-mono">{w.reseller_id.slice(0, 8)}...</td>
-                    <td className="p-3 font-medium text-foreground">৳{w.amount}</td>
-                    <td className="p-3 text-muted-foreground">{w.payment_method}</td>
-                    <td className="p-3 text-muted-foreground text-xs">{w.payment_details || "—"}</td>
-                    <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[w.status]}`}>{w.status}</span>
-                    </td>
-                    <td className="p-3 text-muted-foreground text-xs">{new Date(w.requested_at).toLocaleDateString()}</td>
-                    <td className="p-3">
-                      {w.status === "pending" && (
-                        <div className="flex gap-1">
-                          <button onClick={() => handleWithdrawalStatus(w.id, "paid")} className="p-1.5 rounded bg-success/10 text-success hover:bg-success/20" title="Mark Paid">
-                            <Check className="w-4 h-4" />
-                          </button>
-                          <button onClick={() => handleWithdrawalStatus(w.id, "rejected")} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20" title="Reject">
-                            <XCircle className="w-4 h-4" />
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-                {withdrawals.length === 0 && (
-                  <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No withdrawal requests</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </>
+        <div className="space-y-2">
+          {withdrawals.map((w) => (
+            <div key={w.id} className="bg-card border border-border rounded-lg p-3 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              <div className="flex-1">
+                <p className="text-xs font-mono text-foreground">{w.reseller_id.slice(0, 8)}...</p>
+                <p className="text-sm font-medium text-foreground">৳{w.amount} • {w.payment_method}</p>
+                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[w.status]}`}>{w.status}</span>
+              </div>
+              {w.status === "pending" && (
+                <div className="flex gap-1">
+                  <button onClick={() => handleWithdrawalStatus(w.id, "paid")} className="p-1.5 rounded bg-success/10 text-success hover:bg-success/20"><Check className="w-4 h-4" /></button>
+                  <button onClick={() => handleWithdrawalStatus(w.id, "rejected")} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20"><XCircle className="w-4 h-4" /></button>
+                </div>
+              )}
+            </div>
+          ))}
+          {withdrawals.length === 0 && <p className="text-center text-muted-foreground py-8">No withdrawals</p>}
+        </div>
       )}
     </div>
   );
 }
 
+/* ── Notifications ── */
 function NotificationsTab() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [stats, setStats] = useState({ total: 0, processed: 0, pending: 0 });
 
   const fetchNotifications = async () => {
-    const { data } = await supabase
-      .from("commission_notifications")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(100);
+    const { data } = await supabase.from("commission_notifications").select("*").order("created_at", { ascending: false }).limit(100);
     if (data) {
       setNotifications(data);
-      setStats({
-        total: data.length,
-        processed: data.filter(n => n.processed).length,
-        pending: data.filter(n => !n.processed).length,
-      });
+      setStats({ total: data.length, processed: data.filter(n => n.processed).length, pending: data.filter(n => !n.processed).length });
     }
   };
 
@@ -686,98 +877,66 @@ function NotificationsTab() {
 
   const markAsProcessed = async (id: string) => {
     await supabase.from("commission_notifications").update({ processed: true }).eq("id", id);
-    toast.success("Marked as processed");
+    toast.success("Processed");
     fetchNotifications();
   };
 
   const deleteNotification = async (id: string) => {
-    if (!confirm("Delete this notification?")) return;
+    if (!confirm("Delete?")) return;
     await supabase.from("commission_notifications").delete().eq("id", id);
-    toast.success("Notification deleted");
     fetchNotifications();
   };
 
   const markAllProcessed = async () => {
     await supabase.from("commission_notifications").update({ processed: true }).eq("processed", false);
-    toast.success("All marked as processed");
+    toast.success("All processed");
     fetchNotifications();
   };
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-display font-bold text-foreground">Commission Notifications</h2>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
+        <h2 className="text-base sm:text-lg font-display font-bold text-foreground">Notifications</h2>
         {stats.pending > 0 && (
-          <button onClick={markAllProcessed} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium">
+          <button onClick={markAllProcessed} className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-medium">
             Mark All Processed
           </button>
         )}
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="bg-card rounded-lg border border-border p-4">
-          <p className="text-2xl font-bold text-foreground">{stats.total}</p>
-          <p className="text-sm text-muted-foreground">Total Notifications</p>
-        </div>
-        <div className="bg-card rounded-lg border border-border p-4">
-          <p className="text-2xl font-bold text-warning">{stats.pending}</p>
-          <p className="text-sm text-muted-foreground">Pending</p>
-        </div>
-        <div className="bg-card rounded-lg border border-border p-4">
-          <p className="text-2xl font-bold text-success">{stats.processed}</p>
-          <p className="text-sm text-muted-foreground">Processed</p>
-        </div>
+      <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-4">
+        {[
+          { label: "Total", value: stats.total, cls: "text-foreground" },
+          { label: "Pending", value: stats.pending, cls: "text-warning" },
+          { label: "Processed", value: stats.processed, cls: "text-success" },
+        ].map(s => (
+          <div key={s.label} className="bg-card rounded-lg border border-border p-3 sm:p-4">
+            <p className={`text-lg sm:text-2xl font-bold ${s.cls}`}>{s.value}</p>
+            <p className="text-xs text-muted-foreground">{s.label}</p>
+          </div>
+        ))}
       </div>
 
-      {/* Notifications Table */}
-      <div className="bg-card border border-border rounded-lg overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/50">
-              <th className="text-left p-3 font-medium text-muted-foreground">Reseller</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Email</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Commission</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Order ID</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Status</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Date</th>
-              <th className="text-left p-3 font-medium text-muted-foreground">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {notifications.map((n) => (
-              <tr key={n.id} className={`border-b border-border last:border-0 ${!n.processed ? "bg-warning/5" : ""}`}>
-                <td className="p-3 text-foreground">
-                  <span className="font-medium">{n.reseller_name || "—"}</span>
-                  <br />
-                  <span className="text-xs text-muted-foreground font-mono">{n.reseller_id.slice(0, 8)}...</span>
-                </td>
-                <td className="p-3 text-muted-foreground text-xs">{n.reseller_email || "—"}</td>
-                <td className="p-3 font-medium text-success">৳{n.commission_amount}</td>
-                <td className="p-3 text-xs font-mono text-muted-foreground">{n.order_id ? n.order_id.slice(0, 8) + "..." : "—"}</td>
-                <td className="p-3">
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${n.processed ? "bg-success/10 text-success" : "bg-warning/10 text-warning"}`}>
-                    {n.processed ? "Processed" : "Pending"}
-                  </span>
-                </td>
-                <td className="p-3 text-muted-foreground text-xs">{new Date(n.created_at).toLocaleString()}</td>
-                <td className="p-3 flex gap-1">
-                  {!n.processed && (
-                    <button onClick={() => markAsProcessed(n.id)} className="p-1.5 rounded bg-success/10 text-success hover:bg-success/20" title="Mark Processed">
-                      <Check className="w-4 h-4" />
-                    </button>
-                  )}
-                  <button onClick={() => deleteNotification(n.id)} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20" title="Delete">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {notifications.length === 0 && (
-              <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No notifications yet</td></tr>
-            )}
-          </tbody>
-        </table>
+      <div className="space-y-2">
+        {notifications.map((n) => (
+          <div key={n.id} className={`bg-card border border-border rounded-lg p-3 flex flex-col sm:flex-row items-start sm:items-center gap-3 ${!n.processed ? "border-warning/30" : ""}`}>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-foreground">{n.reseller_name || "—"} <span className="text-xs text-muted-foreground font-mono">({n.reseller_id.slice(0, 8)}...)</span></p>
+              <p className="text-xs text-muted-foreground">{n.reseller_email || "—"}</p>
+              <p className="text-sm font-medium text-success">৳{n.commission_amount}</p>
+              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${n.processed ? "bg-success/10 text-success" : "bg-warning/10 text-warning"}`}>
+                {n.processed ? "Processed" : "Pending"}
+              </span>
+            </div>
+            <div className="flex gap-1">
+              {!n.processed && (
+                <button onClick={() => markAsProcessed(n.id)} className="p-1.5 rounded bg-success/10 text-success hover:bg-success/20"><Check className="w-4 h-4" /></button>
+              )}
+              <button onClick={() => deleteNotification(n.id)} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20"><Trash2 className="w-4 h-4" /></button>
+            </div>
+          </div>
+        ))}
+        {notifications.length === 0 && <p className="text-center text-muted-foreground py-8">No notifications</p>}
       </div>
     </div>
   );
