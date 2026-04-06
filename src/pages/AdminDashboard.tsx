@@ -207,6 +207,8 @@ const SAMPLE_PRODUCTS = [
 function ProductsTab() {
   const [products, setProducts] = useState<any[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 20;
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [form, setForm] = useState({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "" });
@@ -336,13 +338,19 @@ function ProductsTab() {
   };
 
   const toggleAll = () => {
-    if (selectedIds.size === filtered.length) setSelectedIds(new Set());
-    else setSelectedIds(new Set(filtered.map(p => p.id)));
+    if (selectedIds.size === paginatedProducts.length) setSelectedIds(new Set());
+    else setSelectedIds(new Set(paginatedProducts.map(p => p.id)));
   };
 
   const filtered = products.filter(p =>
     !search || p.name.toLowerCase().includes(search.toLowerCase()) || p.category.toLowerCase().includes(search.toLowerCase())
   );
+
+  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  const paginatedProducts = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+
+  // Reset to page 1 when search changes
+  useEffect(() => { setCurrentPage(1); }, [search]);
 
   return (
     <div>
@@ -459,13 +467,13 @@ function ProductsTab() {
         <>
           {/* Mobile: Card layout */}
           <div className="block lg:hidden space-y-2">
-            {filtered.length > 0 && (
+            {paginatedProducts.length > 0 && (
               <button onClick={toggleAll} className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-                {selectedIds.size === filtered.length ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+                {selectedIds.size === paginatedProducts.length ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
                 Select All
               </button>
             )}
-            {filtered.map((p) => (
+            {paginatedProducts.map((p) => (
               <div key={p.id} className="bg-card border border-border rounded-lg p-3 flex items-center gap-3">
                 <button onClick={() => toggleSelect(p.id)} className="flex-shrink-0">
                   {selectedIds.has(p.id) ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4 text-muted-foreground" />}
@@ -499,7 +507,7 @@ function ProductsTab() {
                 <tr className="border-b border-border bg-muted/50">
                   <th className="p-3 w-10">
                     <button onClick={toggleAll}>
-                      {selectedIds.size === filtered.length && filtered.length > 0 ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4 text-muted-foreground" />}
+                      {selectedIds.size === paginatedProducts.length && paginatedProducts.length > 0 ? <CheckSquare className="w-4 h-4 text-primary" /> : <Square className="w-4 h-4 text-muted-foreground" />}
                     </button>
                   </th>
                   <th className="text-left p-3 font-medium text-muted-foreground">Image</th>
@@ -511,7 +519,7 @@ function ProductsTab() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((p) => (
+                {paginatedProducts.map((p) => (
                   <tr key={p.id} className={`border-b border-border last:border-0 ${selectedIds.has(p.id) ? "bg-primary/5" : ""}`}>
                     <td className="p-3">
                       <button onClick={() => toggleSelect(p.id)}>
@@ -541,12 +549,55 @@ function ProductsTab() {
                     </td>
                   </tr>
                 ))}
-                {filtered.length === 0 && (
+                {paginatedProducts.length === 0 && (
                   <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No products found</td></tr>
                 )}
               </tbody>
             </table>
           </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between mt-4 px-1">
+              <p className="text-xs text-muted-foreground">
+                Page {currentPage} of {totalPages} ({filtered.length} products)
+              </p>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="px-3 py-1.5 rounded-lg border border-input text-sm font-medium disabled:opacity-40 hover:bg-muted transition-colors"
+                >
+                  Previous
+                </button>
+                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  let page: number;
+                  if (totalPages <= 5) page = i + 1;
+                  else if (currentPage <= 3) page = i + 1;
+                  else if (currentPage >= totalPages - 2) page = totalPages - 4 + i;
+                  else page = currentPage - 2 + i;
+                  return (
+                    <button
+                      key={page}
+                      onClick={() => setCurrentPage(page)}
+                      className={`w-8 h-8 rounded-lg text-sm font-medium transition-colors ${
+                        currentPage === page ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  );
+                })}
+                <button
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="px-3 py-1.5 rounded-lg border border-input text-sm font-medium disabled:opacity-40 hover:bg-muted transition-colors"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>
