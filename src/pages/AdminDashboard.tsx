@@ -881,8 +881,8 @@ function OrdersTab() {
                 </td>
               </tr>
             ))}
-            {orders.length === 0 && (
-              <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No orders yet</td></tr>
+            {filtered.length === 0 && (
+              <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No orders found</td></tr>
             )}
           </tbody>
         </table>
