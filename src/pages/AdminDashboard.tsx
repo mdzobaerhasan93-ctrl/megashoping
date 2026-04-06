@@ -793,11 +793,34 @@ function OrdersTab() {
 
   return (
     <div>
-      <h2 className="text-base sm:text-lg font-display font-bold text-foreground mb-4">Orders ({orders.length})</h2>
+      <h2 className="text-base sm:text-lg font-display font-bold text-foreground mb-4">Orders ({filtered.length})</h2>
+
+      {/* Search & Filter */}
+      <div className="flex flex-col sm:flex-row gap-2 mb-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by tracking ID, name, phone..."
+            className="w-full pl-9 pr-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          />
+        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        >
+          <option value="">All Status</option>
+          {["pending", "confirmed", "shipped", "delivered", "cancelled"].map((s) => (
+            <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+          ))}
+        </select>
+      </div>
 
       {/* Mobile cards */}
       <div className="block lg:hidden space-y-2">
-        {orders.map((o) => (
+        {filtered.map((o) => (
           <div key={o.id} className="bg-card border border-border rounded-lg p-3 space-y-2 cursor-pointer hover:border-primary/50 transition-colors" onClick={() => viewOrder(o)}>
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs text-primary">{o.tracking_id || "—"}</span>
@@ -812,7 +835,7 @@ function OrdersTab() {
             </div>
           </div>
         ))}
-        {orders.length === 0 && <p className="text-center text-muted-foreground py-8">No orders yet</p>}
+        {filtered.length === 0 && <p className="text-center text-muted-foreground py-8">No orders found</p>}
       </div>
 
       {/* Desktop table */}
