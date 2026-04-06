@@ -608,6 +608,9 @@ function ProductsTab() {
 function OrdersTab() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedOrder, setSelectedOrder] = useState<any>(null);
+  const [orderItems, setOrderItems] = useState<any[]>([]);
+  const [loadingItems, setLoadingItems] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -623,7 +626,16 @@ function OrdersTab() {
     else {
       toast.success("Updated");
       setOrders(orders.map((o) => (o.id === id ? { ...o, [field]: value } : o)));
+      if (selectedOrder?.id === id) setSelectedOrder((prev: any) => ({ ...prev, [field]: value }));
     }
+  };
+
+  const viewOrder = async (order: any) => {
+    setSelectedOrder(order);
+    setLoadingItems(true);
+    const { data } = await supabase.from("order_items").select("*").eq("order_id", order.id);
+    setOrderItems(data || []);
+    setLoadingItems(false);
   };
 
   const statusColors: Record<string, string> = {
@@ -636,6 +648,136 @@ function OrdersTab() {
 
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
 
+  // ── Order Detail View ──
+  if (selectedOrder) {
+    const o = selectedOrder;
+    return (
+      <div>
+        <button onClick={() => setSelectedOrder(null)} className="flex items-center gap-1 text-sm text-primary hover:underline mb-4">
+          <ChevronLeft className="w-4 h-4" /> Back to Orders
+        </button>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+          {/* Customer Info */}
+          <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+            <h3 className="font-display font-bold text-foreground text-sm flex items-center gap-2">
+              <Users className="w-4 h-4 text-primary" /> Customer Information
+            </h3>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Name</span>
+                <span className="font-medium text-foreground">{o.full_name}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Phone</span>
+                <span className="font-medium text-foreground">{o.phone}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">City</span>
+                <span className="font-medium text-foreground">{o.city}</span>
+              </div>
+              <div className="flex justify-between items-start">
+                <span className="text-muted-foreground">Address</span>
+                <span className="font-medium text-foreground text-right max-w-[60%]">{o.address}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Order Info */}
+          <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+            <h3 className="font-display font-bold text-foreground text-sm flex items-center gap-2">
+              <ShoppingCart className="w-4 h-4 text-primary" /> Order Information
+            </h3>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Tracking ID</span>
+                <span className="font-mono text-xs text-primary">{o.tracking_id || "—"}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Date</span>
+                <span className="font-medium text-foreground">{new Date(o.created_at).toLocaleDateString("bn-BD", { year: "numeric", month: "short", day: "numeric" })}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Payment Method</span>
+                <span className="font-medium text-foreground capitalize">{o.payment_method}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Payment Status</span>
+                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${o.payment_status === "paid" ? "bg-success/10 text-success" : "bg-warning/10 text-warning"}`}>
+                  {o.payment_status}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground">Order Status</span>
+                <select
+                  value={o.order_status}
+                  onChange={(e) => updateStatus(o.id, "order_status", e.target.value)}
+                  className="px-2 py-1 rounded border border-input bg-background text-xs font-medium"
+                >
+                  {["pending", "confirmed", "shipped", "delivered", "cancelled"].map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
+              {o.referral_code && (
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Referral Code</span>
+                  <span className="font-mono text-xs text-accent">{o.referral_code}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Order Items */}
+        <div className="bg-card border border-border rounded-lg p-4">
+          <h3 className="font-display font-bold text-foreground text-sm flex items-center gap-2 mb-3">
+            <Package className="w-4 h-4 text-primary" /> Order Items
+          </h3>
+          {loadingItems ? (
+            <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>
+          ) : orderItems.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">No items found</p>
+          ) : (
+            <div className="space-y-2">
+              {orderItems.map((item) => (
+                <div key={item.id} className="flex items-center justify-between border-b border-border last:border-0 py-2">
+                  <div>
+                    <p className="text-sm font-medium text-foreground">{item.product_name}</p>
+                    <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
+                  </div>
+                  <p className="text-sm font-bold text-foreground">৳{(item.price * item.quantity).toLocaleString()}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Order Summary */}
+          <div className="mt-4 pt-3 border-t border-border space-y-1.5 text-sm">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Subtotal</span>
+              <span className="text-foreground">৳{Number(o.subtotal).toLocaleString()}</span>
+            </div>
+            {Number(o.discount) > 0 && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Discount</span>
+                <span className="text-success">-৳{Number(o.discount).toLocaleString()}</span>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Delivery Charge</span>
+              <span className="text-foreground">৳{Number(o.delivery_charge).toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between font-bold text-base pt-1 border-t border-border">
+              <span className="text-foreground">Total</span>
+              <span className="text-primary">৳{Number(o.total).toLocaleString()}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
       <h2 className="text-base sm:text-lg font-display font-bold text-foreground mb-4">Orders ({orders.length})</h2>
@@ -643,7 +785,7 @@ function OrdersTab() {
       {/* Mobile cards */}
       <div className="block lg:hidden space-y-2">
         {orders.map((o) => (
-          <div key={o.id} className="bg-card border border-border rounded-lg p-3 space-y-2">
+          <div key={o.id} className="bg-card border border-border rounded-lg p-3 space-y-2 cursor-pointer hover:border-primary/50 transition-colors" onClick={() => viewOrder(o)}>
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs text-primary">{o.tracking_id || "—"}</span>
               <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[o.order_status] || ""}`}>{o.order_status}</span>
@@ -655,15 +797,6 @@ function OrdersTab() {
               </div>
               <p className="font-bold text-foreground">৳{o.total}</p>
             </div>
-            <select
-              value={o.order_status}
-              onChange={(e) => updateStatus(o.id, "order_status", e.target.value)}
-              className="w-full px-2 py-1.5 rounded border border-input bg-background text-xs"
-            >
-              {["pending", "confirmed", "shipped", "delivered", "cancelled"].map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
           </div>
         ))}
         {orders.length === 0 && <p className="text-center text-muted-foreground py-8">No orders yet</p>}
@@ -685,7 +818,7 @@ function OrdersTab() {
           </thead>
           <tbody>
             {orders.map((o) => (
-              <tr key={o.id} className="border-b border-border last:border-0">
+              <tr key={o.id} className="border-b border-border last:border-0 hover:bg-muted/30 cursor-pointer" onClick={() => viewOrder(o)}>
                 <td className="p-3 font-mono text-xs text-primary">{o.tracking_id || "—"}</td>
                 <td className="p-3 font-medium text-foreground">{o.full_name}</td>
                 <td className="p-3 text-muted-foreground">{o.phone}</td>
@@ -701,7 +834,8 @@ function OrdersTab() {
                 <td className="p-3">
                   <select
                     value={o.order_status}
-                    onChange={(e) => updateStatus(o.id, "order_status", e.target.value)}
+                    onChange={(e) => { e.stopPropagation(); updateStatus(o.id, "order_status", e.target.value); }}
+                    onClick={(e) => e.stopPropagation()}
                     className="px-2 py-1 rounded border border-input bg-background text-xs"
                   >
                     {["pending", "confirmed", "shipped", "delivered", "cancelled"].map((s) => (
