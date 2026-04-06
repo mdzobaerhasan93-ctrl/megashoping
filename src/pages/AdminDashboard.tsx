@@ -207,6 +207,8 @@ const SAMPLE_PRODUCTS = [
 function ProductsTab() {
   const [products, setProducts] = useState<any[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 20;
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
   const [form, setForm] = useState({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "" });
