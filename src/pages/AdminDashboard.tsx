@@ -853,7 +853,7 @@ function OrdersTab() {
             </tr>
           </thead>
           <tbody>
-            {orders.map((o) => (
+            {filtered.map((o) => (
               <tr key={o.id} className="border-b border-border last:border-0 hover:bg-muted/30 cursor-pointer" onClick={() => viewOrder(o)}>
                 <td className="p-3 font-mono text-xs text-primary">{o.tracking_id || "—"}</td>
                 <td className="p-3 font-medium text-foreground">{o.full_name}</td>
