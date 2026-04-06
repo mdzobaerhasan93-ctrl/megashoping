@@ -611,6 +611,8 @@ function OrdersTab() {
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const [orderItems, setOrderItems] = useState<any[]>([]);
   const [loadingItems, setLoadingItems] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -645,6 +647,17 @@ function OrdersTab() {
     delivered: "bg-success/10 text-success",
     cancelled: "bg-destructive/10 text-destructive",
   };
+
+  const filtered = orders.filter((o) => {
+    const q = search.toLowerCase();
+    const matchesSearch = !q ||
+      (o.tracking_id || "").toLowerCase().includes(q) ||
+      o.full_name.toLowerCase().includes(q) ||
+      o.phone.includes(q) ||
+      o.id.toLowerCase().includes(q);
+    const matchesStatus = !statusFilter || o.order_status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
 
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
 
