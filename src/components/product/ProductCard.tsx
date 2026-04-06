@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ShoppingCart, Star, Heart } from "lucide-react";
+import { ShoppingCart, Star, Heart, Package } from "lucide-react";
 import { Product } from "@/types";
 import { useCart } from "@/context/CartContext";
 import { toast } from "sonner";
@@ -38,8 +38,9 @@ export default function ProductCard({ product, isWishlisted, onToggleWishlist }:
         {product.images && product.images.length > 0 && product.images[0] ? (
           <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground font-display text-sm p-4 text-center">
-            {product.name}
+          <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-muted to-muted/60 text-muted-foreground p-4">
+            <Package className="w-10 h-10 mb-2 opacity-40" />
+            <span className="font-display text-xs text-center line-clamp-2 opacity-60">{product.name}</span>
           </div>
         )}
         {discount > 0 && (
