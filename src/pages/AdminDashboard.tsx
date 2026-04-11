@@ -10,6 +10,7 @@ import {
   Menu, ChevronLeft, Upload, Search, CheckSquare, Square,
   Loader2
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Tab = "dashboard" | "products" | "orders" | "banners" | "resellers" | "notifications";
 
@@ -28,8 +29,18 @@ export default function AdminDashboard() {
 
   if (loading || !rolesLoaded)
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="min-h-screen bg-background flex">
+        <aside className="hidden lg:block w-64 bg-card border-r border-border p-4 space-y-3">
+          <Skeleton className="h-8 w-32" />
+          <Skeleton className="h-4 w-24" />
+          {Array.from({length: 6}).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-lg" />)}
+        </aside>
+        <div className="flex-1 p-6 space-y-4">
+          <Skeleton className="h-10 w-48" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {Array.from({length: 3}).map((_, i) => <Skeleton key={i} className="h-28 rounded-lg" />)}
+          </div>
+        </div>
       </div>
     );
   if (!isAdmin) return null;
@@ -50,12 +61,10 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-background flex">
-      {/* Mobile overlay */}
       {sidebarOpen && (
         <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
       )}
 
-      {/* Sidebar */}
       <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-card border-r border-border transform transition-transform lg:transform-none ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
         <div className="flex items-center justify-between p-4 border-b border-border">
           <div>
@@ -89,9 +98,7 @@ export default function AdminDashboard() {
         </div>
       </aside>
 
-      {/* Main content */}
       <div className="flex-1 min-w-0">
-        {/* Top bar */}
         <header className="sticky top-0 z-30 bg-card border-b border-border px-4 py-3 flex items-center gap-3">
           <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-1.5 rounded-lg hover:bg-muted">
             <Menu className="w-5 h-5" />
@@ -108,6 +115,27 @@ export default function AdminDashboard() {
           {activeTab === "notifications" && <NotificationsTab />}
         </div>
       </div>
+    </div>
+  );
+}
+
+/* ── Skeleton helpers ── */
+function CardSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+      {Array.from({ length: count }).map((_, i) => (
+        <Skeleton key={i} className="h-28 rounded-lg" />
+      ))}
+    </div>
+  );
+}
+
+function ListSkeleton({ count = 5 }: { count?: number }) {
+  return (
+    <div className="space-y-2">
+      {Array.from({ length: count }).map((_, i) => (
+        <Skeleton key={i} className="h-16 rounded-lg" />
+      ))}
     </div>
   );
 }
@@ -130,7 +158,7 @@ function DashboardTab() {
     })();
   }, []);
 
-  if (loading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
+  if (loading) return <CardSkeleton />;
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
@@ -227,6 +255,17 @@ function ProductsTab() {
 
   useEffect(() => { fetchProducts(); }, [fetchProducts]);
 
+  // Realtime subscription for products
+  useEffect(() => {
+    const channel = supabase
+      .channel('admin-products')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
+        fetchProducts();
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [fetchProducts]);
+
   const resetForm = () => {
     setForm({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "" });
     setImageFiles([]);
@@ -256,23 +295,21 @@ function ProductsTab() {
   const handleSave = async () => {
     const slug = form.slug || form.name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
     const payload = {
-      name: form.name,
-      slug,
+      name: form.name, slug,
       price: Number(form.price) || 0,
       discount_price: form.discount_price ? Number(form.discount_price) : null,
       stock: Number(form.stock) || 0,
-      category: form.category,
-      description: form.description,
+      category: form.category, description: form.description,
       images: imageFiles.length > 0 ? imageFiles : [],
     };
     if (editing) {
       const { error } = await supabase.from("products").update(payload).eq("id", editing.id);
       if (error) toast.error(error.message);
-      else { toast.success("Product updated"); resetForm(); fetchProducts(); }
+      else { toast.success("Product updated"); resetForm(); }
     } else {
       const { error } = await supabase.from("products").insert(payload);
       if (error) toast.error(error.message);
-      else { toast.success("Product created"); resetForm(); fetchProducts(); }
+      else { toast.success("Product created"); resetForm(); }
     }
   };
 
@@ -280,7 +317,7 @@ function ProductsTab() {
     if (!confirm("Delete this product?")) return;
     const { error } = await supabase.from("products").delete().eq("id", id);
     if (error) toast.error(error.message);
-    else { toast.success("Deleted"); fetchProducts(); }
+    else toast.success("Deleted");
   };
 
   const handleBulkDelete = async () => {
@@ -289,7 +326,7 @@ function ProductsTab() {
     const ids = Array.from(selectedIds);
     const { error } = await supabase.from("products").delete().in("id", ids);
     if (error) toast.error(error.message);
-    else { toast.success(`${ids.length} products deleted`); setSelectedIds(new Set()); fetchProducts(); }
+    else { toast.success(`${ids.length} products deleted`); setSelectedIds(new Set()); }
   };
 
   const handleAutoAdd50 = async () => {
@@ -300,8 +337,7 @@ function ProductsTab() {
       const prepared = SAMPLE_PRODUCTS.map((item, i) => ({
         name: item.name,
         slug: item.name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") + "-" + ts + i,
-        price: item.price,
-        discount_price: item.dp,
+        price: item.price, discount_price: item.dp,
         stock: Math.floor(Math.random() * 150) + 10,
         category: item.cat,
         description: `High quality ${item.name}. Best price guaranteed with fast delivery across Bangladesh.`,
@@ -311,7 +347,7 @@ function ProductsTab() {
       }));
       const { error } = await supabase.from("products").insert(prepared);
       if (error) toast.error(error.message);
-      else { toast.success("50টি প্রোডাক্ট সফলভাবে অ্যাড হয়েছে!"); fetchProducts(); }
+      else toast.success("50টি প্রোডাক্ট সফলভাবে অ্যাড হয়েছে!");
     } catch (err: any) {
       toast.error("Error: " + err.message);
     }
@@ -349,23 +385,18 @@ function ProductsTab() {
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
   const paginatedProducts = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
 
-  // Reset to page 1 when search changes
   useEffect(() => { setCurrentPage(1); }, [search]);
 
   return (
     <div>
-      {/* Action bar */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
         <h2 className="text-base sm:text-lg font-display font-bold text-foreground">Products ({products.length})</h2>
         <div className="flex flex-wrap gap-2">
           <button onClick={() => { resetForm(); setShowForm(true); }} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-medium">
             <Plus className="w-4 h-4" /> Add
           </button>
-          <button 
-            onClick={handleAutoAdd50} 
-            disabled={bulkLoading}
-            className="flex items-center gap-1 px-3 py-2 rounded-lg bg-accent text-accent-foreground text-xs sm:text-sm font-medium disabled:opacity-50"
-          >
+          <button onClick={handleAutoAdd50} disabled={bulkLoading}
+            className="flex items-center gap-1 px-3 py-2 rounded-lg bg-accent text-accent-foreground text-xs sm:text-sm font-medium disabled:opacity-50">
             {bulkLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
             50 Product Add
           </button>
@@ -377,18 +408,12 @@ function ProductsTab() {
         </div>
       </div>
 
-      {/* Search */}
       <div className="relative mb-4">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search products..."
-          className="w-full pl-9 pr-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-        />
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products..."
+          className="w-full pl-9 pr-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
       </div>
 
-      {/* Single Product Form */}
       {showForm && (
         <div className="bg-card border border-border rounded-lg p-4 mb-4 space-y-3">
           <div className="flex justify-between items-center">
@@ -405,36 +430,24 @@ function ProductsTab() {
             ].map((f) => (
               <div key={f.key}>
                 <label className="block text-xs font-medium text-muted-foreground mb-1">{f.label}</label>
-                <input
-                  type={f.type}
-                  value={(form as any)[f.key]}
+                <input type={f.type} value={(form as any)[f.key]}
                   onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                />
+                  className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
               </div>
             ))}
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1">Category</label>
-              <select
-                value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              >
+              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring">
                 <option value="">Select Category</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.slug}>{cat.icon} {cat.name}</option>
-                ))}
+                {categories.map((cat) => (<option key={cat.id} value={cat.slug}>{cat.icon} {cat.name}</option>))}
               </select>
             </div>
           </div>
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1">Description</label>
-            <textarea
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-              rows={3}
-            />
+            <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring" rows={3} />
           </div>
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1">Images</label>
@@ -460,12 +473,8 @@ function ProductsTab() {
         </div>
       )}
 
-      {/* Products List */}
-      {loadingProducts ? (
-        <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
-      ) : (
+      {loadingProducts ? <ListSkeleton count={8} /> : (
         <>
-          {/* Mobile: Card layout */}
           <div className="block lg:hidden space-y-2">
             {paginatedProducts.length > 0 && (
               <button onClick={toggleAll} className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
@@ -481,15 +490,15 @@ function ProductsTab() {
                 {p.images?.[0] ? (
                   <img src={p.images[0]} alt={p.name} className="w-12 h-12 rounded object-cover flex-shrink-0" />
                 ) : (
-                  <div className="w-12 h-12 rounded bg-muted flex items-center justify-center text-xs text-muted-foreground flex-shrink-0">—</div>
+                  <div className="w-12 h-12 rounded bg-muted flex items-center justify-center flex-shrink-0">
+                    <Package className="w-5 h-5 text-muted-foreground" />
+                  </div>
                 )}
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-foreground text-sm truncate">{p.name}</p>
                   <p className="text-xs text-muted-foreground">{p.category} • Stock: {p.stock}</p>
                   <p className="text-sm font-medium text-primary">
-                    {p.discount_price ? (
-                      <><span className="line-through text-muted-foreground mr-1">৳{p.price}</span>৳{p.discount_price}</>
-                    ) : `৳${p.price}`}
+                    {p.discount_price ? (<><span className="line-through text-muted-foreground mr-1">৳{p.price}</span>৳{p.discount_price}</>) : `৳${p.price}`}
                   </p>
                 </div>
                 <div className="flex flex-col gap-1">
@@ -500,7 +509,6 @@ function ProductsTab() {
             ))}
           </div>
 
-          {/* Desktop: Table layout */}
           <div className="hidden lg:block bg-card border border-border rounded-lg overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -530,7 +538,9 @@ function ProductsTab() {
                       {p.images?.[0] ? (
                         <img src={p.images[0]} alt={p.name} className="w-10 h-10 rounded object-cover" />
                       ) : (
-                        <div className="w-10 h-10 rounded bg-muted flex items-center justify-center text-xs text-muted-foreground">—</div>
+                        <div className="w-10 h-10 rounded bg-muted flex items-center justify-center">
+                          <Package className="w-4 h-4 text-muted-foreground" />
+                        </div>
                       )}
                     </td>
                     <td className="p-3 font-medium text-foreground">{p.name}</td>
@@ -556,20 +566,12 @@ function ProductsTab() {
             </table>
           </div>
 
-          {/* Pagination */}
           {totalPages > 1 && (
             <div className="flex items-center justify-between mt-4 px-1">
-              <p className="text-xs text-muted-foreground">
-                Page {currentPage} of {totalPages} ({filtered.length} products)
-              </p>
+              <p className="text-xs text-muted-foreground">Page {currentPage} of {totalPages} ({filtered.length} products)</p>
               <div className="flex items-center gap-1">
-                <button
-                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="px-3 py-1.5 rounded-lg border border-input text-sm font-medium disabled:opacity-40 hover:bg-muted transition-colors"
-                >
-                  Previous
-                </button>
+                <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}
+                  className="px-3 py-1.5 rounded-lg border border-input text-sm font-medium disabled:opacity-40 hover:bg-muted transition-colors">Previous</button>
                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                   let page: number;
                   if (totalPages <= 5) page = i + 1;
@@ -577,24 +579,12 @@ function ProductsTab() {
                   else if (currentPage >= totalPages - 2) page = totalPages - 4 + i;
                   else page = currentPage - 2 + i;
                   return (
-                    <button
-                      key={page}
-                      onClick={() => setCurrentPage(page)}
-                      className={`w-8 h-8 rounded-lg text-sm font-medium transition-colors ${
-                        currentPage === page ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                      }`}
-                    >
-                      {page}
-                    </button>
+                    <button key={page} onClick={() => setCurrentPage(page)}
+                      className={`w-8 h-8 rounded-lg text-sm font-medium transition-colors ${currentPage === page ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{page}</button>
                   );
                 })}
-                <button
-                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                  className="px-3 py-1.5 rounded-lg border border-input text-sm font-medium disabled:opacity-40 hover:bg-muted transition-colors"
-                >
-                  Next
-                </button>
+                <button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}
+                  className="px-3 py-1.5 rounded-lg border border-input text-sm font-medium disabled:opacity-40 hover:bg-muted transition-colors">Next</button>
               </div>
             </div>
           )}
@@ -614,13 +604,27 @@ function OrdersTab() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
-  useEffect(() => {
-    (async () => {
-      const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
-      if (data) setOrders(data);
-      setLoading(false);
-    })();
+  const fetchOrders = useCallback(async () => {
+    const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
+    if (data) setOrders(data);
+    setLoading(false);
   }, []);
+
+  useEffect(() => { fetchOrders(); }, [fetchOrders]);
+
+  // Realtime subscription for orders
+  useEffect(() => {
+    const channel = supabase
+      .channel('admin-orders')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, (payload) => {
+        if (payload.eventType === 'INSERT') {
+          toast.info(`🛒 নতুন অর্ডার এসেছে! ${(payload.new as any).full_name}`);
+        }
+        fetchOrders();
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [fetchOrders]);
 
   const updateStatus = async (id: string, field: string, value: string) => {
     const { error } = await supabase.from("orders").update({ [field]: value }).eq("id", id);
@@ -659,9 +663,8 @@ function OrdersTab() {
     return matchesSearch && matchesStatus;
   });
 
-  if (loading) return <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
+  if (loading) return <ListSkeleton count={6} />;
 
-  // ── Order Detail View ──
   if (selectedOrder) {
     const o = selectedOrder;
     return (
@@ -671,24 +674,21 @@ function OrdersTab() {
         </button>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-          {/* Customer Info */}
           <div className="bg-card border border-border rounded-lg p-4 space-y-3">
             <h3 className="font-display font-bold text-foreground text-sm flex items-center gap-2">
               <Users className="w-4 h-4 text-primary" /> Customer Information
             </h3>
             <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Name</span>
-                <span className="font-medium text-foreground">{o.full_name}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Phone</span>
-                <span className="font-medium text-foreground">{o.phone}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">City</span>
-                <span className="font-medium text-foreground">{o.city}</span>
-              </div>
+              {[
+                { label: "Name", value: o.full_name },
+                { label: "Phone", value: o.phone },
+                { label: "City", value: o.city },
+              ].map(item => (
+                <div key={item.label} className="flex justify-between">
+                  <span className="text-muted-foreground">{item.label}</span>
+                  <span className="font-medium text-foreground">{item.value}</span>
+                </div>
+              ))}
               <div className="flex justify-between items-start">
                 <span className="text-muted-foreground">Address</span>
                 <span className="font-medium text-foreground text-right max-w-[60%]">{o.address}</span>
@@ -696,7 +696,6 @@ function OrdersTab() {
             </div>
           </div>
 
-          {/* Order Info */}
           <div className="bg-card border border-border rounded-lg p-4 space-y-3">
             <h3 className="font-display font-bold text-foreground text-sm flex items-center gap-2">
               <ShoppingCart className="w-4 h-4 text-primary" /> Order Information
@@ -716,20 +715,13 @@ function OrdersTab() {
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Payment Status</span>
-                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${o.payment_status === "paid" ? "bg-success/10 text-success" : "bg-warning/10 text-warning"}`}>
-                  {o.payment_status}
-                </span>
+                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${o.payment_status === "paid" ? "bg-success/10 text-success" : "bg-warning/10 text-warning"}`}>{o.payment_status}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-muted-foreground">Order Status</span>
-                <select
-                  value={o.order_status}
-                  onChange={(e) => updateStatus(o.id, "order_status", e.target.value)}
-                  className="px-2 py-1 rounded border border-input bg-background text-xs font-medium"
-                >
-                  {["pending", "confirmed", "shipped", "delivered", "cancelled"].map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
+                <select value={o.order_status} onChange={(e) => updateStatus(o.id, "order_status", e.target.value)}
+                  className="px-2 py-1 rounded border border-input bg-background text-xs font-medium">
+                  {["pending", "confirmed", "shipped", "delivered", "cancelled"].map((s) => (<option key={s} value={s}>{s}</option>))}
                 </select>
               </div>
               {o.referral_code && (
@@ -742,14 +734,11 @@ function OrdersTab() {
           </div>
         </div>
 
-        {/* Order Items */}
         <div className="bg-card border border-border rounded-lg p-4">
           <h3 className="font-display font-bold text-foreground text-sm flex items-center gap-2 mb-3">
             <Package className="w-4 h-4 text-primary" /> Order Items
           </h3>
-          {loadingItems ? (
-            <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>
-          ) : orderItems.length === 0 ? (
+          {loadingItems ? <ListSkeleton count={3} /> : orderItems.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-4">No items found</p>
           ) : (
             <div className="space-y-2">
@@ -765,7 +754,6 @@ function OrdersTab() {
             </div>
           )}
 
-          {/* Order Summary */}
           <div className="mt-4 pt-3 border-t border-border space-y-1.5 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Subtotal</span>
@@ -795,22 +783,14 @@ function OrdersTab() {
     <div>
       <h2 className="text-base sm:text-lg font-display font-bold text-foreground mb-4">Orders ({filtered.length})</h2>
 
-      {/* Search & Filter */}
       <div className="flex flex-col sm:flex-row gap-2 mb-4">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by tracking ID, name, phone..."
-            className="w-full pl-9 pr-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-          />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by tracking ID, name, phone..."
+            className="w-full pl-9 pr-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
         </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-        >
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
+          className="px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring">
           <option value="">All Status</option>
           {["pending", "confirmed", "shipped", "delivered", "cancelled"].map((s) => (
             <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
@@ -818,7 +798,6 @@ function OrdersTab() {
         </select>
       </div>
 
-      {/* Mobile cards */}
       <div className="block lg:hidden space-y-2">
         {filtered.map((o) => (
           <div key={o.id} className="bg-card border border-border rounded-lg p-3 space-y-2 cursor-pointer hover:border-primary/50 transition-colors" onClick={() => viewOrder(o)}>
@@ -838,7 +817,6 @@ function OrdersTab() {
         {filtered.length === 0 && <p className="text-center text-muted-foreground py-8">No orders found</p>}
       </div>
 
-      {/* Desktop table */}
       <div className="hidden lg:block bg-card border border-border rounded-lg overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
@@ -860,23 +838,17 @@ function OrdersTab() {
                 <td className="p-3 text-muted-foreground">{o.phone}</td>
                 <td className="p-3 font-medium">৳{o.total}</td>
                 <td className="p-3">
-                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${o.payment_status === "paid" ? "bg-success/10 text-success" : "bg-warning/10 text-warning"}`}>
-                    {o.payment_status}
-                  </span>
+                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${o.payment_status === "paid" ? "bg-success/10 text-success" : "bg-warning/10 text-warning"}`}>{o.payment_status}</span>
                 </td>
                 <td className="p-3">
                   <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[o.order_status] || ""}`}>{o.order_status}</span>
                 </td>
                 <td className="p-3">
-                  <select
-                    value={o.order_status}
+                  <select value={o.order_status}
                     onChange={(e) => { e.stopPropagation(); updateStatus(o.id, "order_status", e.target.value); }}
                     onClick={(e) => e.stopPropagation()}
-                    className="px-2 py-1 rounded border border-input bg-background text-xs"
-                  >
-                    {["pending", "confirmed", "shipped", "delivered", "cancelled"].map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
+                    className="px-2 py-1 rounded border border-input bg-background text-xs">
+                    {["pending", "confirmed", "shipped", "delivered", "cancelled"].map((s) => (<option key={s} value={s}>{s}</option>))}
                   </select>
                 </td>
               </tr>
@@ -894,12 +866,14 @@ function OrdersTab() {
 /* ── Banners ── */
 function BannersTab() {
   const [banners, setBanners] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ title: "", image_url: "", link: "", sort_order: "0" });
 
   const fetchBanners = async () => {
     const { data } = await supabase.from("banners").select("*").order("sort_order");
     if (data) setBanners(data);
+    setLoading(false);
   };
 
   useEffect(() => { fetchBanners(); }, []);
@@ -924,6 +898,8 @@ function BannersTab() {
     fetchBanners();
   };
 
+  if (loading) return <ListSkeleton count={3} />;
+
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
@@ -943,11 +919,8 @@ function BannersTab() {
           ].map((f) => (
             <div key={f.key}>
               <label className="block text-xs font-medium text-muted-foreground mb-1">{f.label}</label>
-              <input
-                value={(form as any)[f.key]}
-                onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm"
-              />
+              <input value={(form as any)[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm" />
             </div>
           ))}
           <div className="flex gap-2">
@@ -985,31 +958,52 @@ function BannersTab() {
 function ResellersTab() {
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [activeSubTab, setActiveSubTab] = useState<"registrations" | "withdrawals">("registrations");
 
-  const fetchRegistrations = async () => {
+  const fetchRegistrations = useCallback(async () => {
     const { data } = await supabase.from("reseller_registrations").select("*").order("created_at", { ascending: false });
     if (data) setRegistrations(data);
-  };
+  }, []);
 
-  const fetchWithdrawals = async () => {
+  const fetchWithdrawals = useCallback(async () => {
     const { data } = await supabase.from("reseller_withdrawals").select("*").order("requested_at", { ascending: false });
     if (data) setWithdrawals(data);
-  };
+  }, []);
 
-  useEffect(() => { fetchRegistrations(); fetchWithdrawals(); }, []);
+  useEffect(() => { 
+    Promise.all([fetchRegistrations(), fetchWithdrawals()]).then(() => setLoading(false));
+  }, [fetchRegistrations, fetchWithdrawals]);
+
+  // Realtime for reseller registrations & withdrawals
+  useEffect(() => {
+    const channel = supabase
+      .channel('admin-resellers')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reseller_registrations' }, (payload) => {
+        if (payload.eventType === 'INSERT') {
+          toast.info("🆕 নতুন রিসেলার রেজিস্ট্রেশন এসেছে!");
+        }
+        fetchRegistrations();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reseller_withdrawals' }, (payload) => {
+        if (payload.eventType === 'INSERT') {
+          toast.info("💰 নতুন উইথড্র রিকুয়েস্ট এসেছে!");
+        }
+        fetchWithdrawals();
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [fetchRegistrations, fetchWithdrawals]);
 
   const handleApprove = async (reg: any) => {
     await supabase.from("reseller_registrations").update({ status: "approved" }).eq("id", reg.id);
     await supabase.from("user_roles").insert({ user_id: reg.user_id, role: "reseller" as any });
     toast.success("Approved");
-    fetchRegistrations();
   };
 
   const handleReject = async (id: string) => {
     await supabase.from("reseller_registrations").update({ status: "rejected" }).eq("id", id);
     toast.success("Rejected");
-    fetchRegistrations();
   };
 
   const handleWithdrawalStatus = async (id: string, status: string) => {
@@ -1017,7 +1011,6 @@ function ResellersTab() {
     if (status === "paid") update.processed_at = new Date().toISOString();
     await supabase.from("reseller_withdrawals").update(update).eq("id", id);
     toast.success(`Withdrawal ${status}`);
-    fetchWithdrawals();
   };
 
   const statusColors: Record<string, string> = {
@@ -1026,6 +1019,8 @@ function ResellersTab() {
     rejected: "bg-destructive/10 text-destructive",
     paid: "bg-primary/10 text-primary",
   };
+
+  if (loading) return <ListSkeleton count={4} />;
 
   return (
     <div>
@@ -1088,17 +1083,31 @@ function ResellersTab() {
 /* ── Notifications ── */
 function NotificationsTab() {
   const [notifications, setNotifications] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({ total: 0, processed: 0, pending: 0 });
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async () => {
     const { data } = await supabase.from("commission_notifications").select("*").order("created_at", { ascending: false }).limit(100);
     if (data) {
       setNotifications(data);
       setStats({ total: data.length, processed: data.filter(n => n.processed).length, pending: data.filter(n => !n.processed).length });
     }
-  };
+    setLoading(false);
+  }, []);
 
-  useEffect(() => { fetchNotifications(); }, []);
+  useEffect(() => { fetchNotifications(); }, [fetchNotifications]);
+
+  // Realtime for notifications
+  useEffect(() => {
+    const channel = supabase
+      .channel('admin-notifications')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'commission_notifications' }, (payload) => {
+        toast.info(`💰 নতুন কমিশন নোটিফিকেশন: ৳${(payload.new as any).commission_amount}`);
+        fetchNotifications();
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [fetchNotifications]);
 
   const markAsProcessed = async (id: string) => {
     await supabase.from("commission_notifications").update({ processed: true }).eq("id", id);
@@ -1117,6 +1126,8 @@ function NotificationsTab() {
     toast.success("All processed");
     fetchNotifications();
   };
+
+  if (loading) return <ListSkeleton count={4} />;
 
   return (
     <div>
