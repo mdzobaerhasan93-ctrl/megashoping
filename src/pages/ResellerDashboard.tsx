@@ -31,7 +31,7 @@ interface SalesDetail {
 
 export default function ResellerDashboard() {
   const navigate = useNavigate();
-  const { user, isReseller, loading, signOut } = useAuth();
+  const { user, isReseller, loading, rolesLoaded, signOut } = useAuth();
   const [commissions, setCommissions] = useState<any[]>([]);
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
   const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
