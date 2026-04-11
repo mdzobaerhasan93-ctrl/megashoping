@@ -47,11 +47,11 @@ export default function ResellerDashboard() {
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
-    if (!loading && (!user || !isReseller)) {
+    if (!loading && rolesLoaded && (!user || !isReseller)) {
       navigate("/");
       toast.error("Reseller access required");
     }
-  }, [loading, user, isReseller, navigate]);
+  }, [loading, rolesLoaded, user, isReseller, navigate]);
 
   // Fetch notifications and setup realtime subscription
   useEffect(() => {
