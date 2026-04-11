@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Product } from "@/types";
 
@@ -19,59 +19,88 @@ function mapDbProduct(p: any): Product {
   };
 }
 
-export function useAllProducts() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+async function fetchAllProducts(): Promise<Product[]> {
+  const { data } = await supabase
+    .from("products")
+    .select("*")
+    .order("created_at", { ascending: false });
+  return (data || []).map(mapDbProduct);
+}
 
-  useEffect(() => {
-    (async () => {
+export function useAllProducts() {
+  const { data, isLoading } = useQuery({
+    queryKey: ["products"],
+    queryFn: fetchAllProducts,
+    staleTime: 5 * 60 * 1000, // 5 min cache
+  });
+  return { products: data || [], loading: isLoading };
+}
+
+export function useFeaturedProducts(limit = 12) {
+  const { data, isLoading } = useQuery({
+    queryKey: ["products", "featured", limit],
+    queryFn: async () => {
       const { data } = await supabase
         .from("products")
         .select("*")
-        .order("created_at", { ascending: false });
-      if (data) setProducts(data.map(mapDbProduct));
-      setLoading(false);
-    })();
-  }, []);
+        .not("discount_price", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      return (data || []).map(mapDbProduct).filter(p => p.discountPrice && p.discountPrice < p.price);
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+  return { products: data || [], loading: isLoading };
+}
 
-  return { products, loading };
+export function useNewArrivals(limit = 6) {
+  const { data, isLoading } = useQuery({
+    queryKey: ["products", "new-arrivals", limit],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("products")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      return (data || []).map(mapDbProduct);
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+  return { products: data || [], loading: isLoading };
 }
 
 export function useProductBySlug(slug: string) {
-  const [product, setProduct] = useState<Product | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!slug) { setLoading(false); return; }
-    (async () => {
+  const { data, isLoading } = useQuery({
+    queryKey: ["product", slug],
+    queryFn: async () => {
+      if (!slug) return null;
       const { data } = await supabase
         .from("products")
         .select("*")
         .eq("slug", slug)
         .single();
-      if (data) setProduct(mapDbProduct(data));
-      setLoading(false);
-    })();
-  }, [slug]);
-
-  return { product, loading };
+      return data ? mapDbProduct(data) : null;
+    },
+    enabled: !!slug,
+    staleTime: 5 * 60 * 1000,
+  });
+  return { product: data ?? null, loading: isLoading };
 }
 
 export function useRelatedProducts(category: string, excludeId: string) {
-  const [products, setProducts] = useState<Product[]>([]);
-
-  useEffect(() => {
-    if (!category) return;
-    (async () => {
+  const { data } = useQuery({
+    queryKey: ["products", "related", category, excludeId],
+    queryFn: async () => {
       const { data } = await supabase
         .from("products")
         .select("*")
         .eq("category", category)
         .neq("id", excludeId)
         .limit(6);
-      if (data) setProducts(data.map(mapDbProduct));
-    })();
-  }, [category, excludeId]);
-
-  return products;
+      return (data || []).map(mapDbProduct);
+    },
+    enabled: !!category,
+    staleTime: 5 * 60 * 1000,
+  });
+  return data || [];
 }
