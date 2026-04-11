@@ -188,7 +188,7 @@ export default function ResellerDashboard() {
     })();
   }, [user]);
 
-  if (loading || !isReseller) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (loading || !rolesLoaded || !isReseller) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
 
   const referralLink = `${window.location.origin}?ref=${user?.id?.slice(0, 8)}`;
 
