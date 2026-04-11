@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Link2, DollarSign, ArrowDownCircle, LogOut, Copy, TrendingUp, Package, Bell, ShoppingCart, BarChart3, Share2 } from "lucide-react";
+import { Link2, DollarSign, ArrowDownCircle, LogOut, Copy, TrendingUp, Package, Bell, ShoppingCart, BarChart3, Share2, Loader2 } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
 
 interface TopProduct {
@@ -31,7 +31,7 @@ interface SalesDetail {
 
 export default function ResellerDashboard() {
   const navigate = useNavigate();
-  const { user, isReseller, loading, signOut } = useAuth();
+  const { user, isReseller, loading, rolesLoaded, signOut } = useAuth();
   const [commissions, setCommissions] = useState<any[]>([]);
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
   const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
@@ -47,11 +47,11 @@ export default function ResellerDashboard() {
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
-    if (!loading && (!user || !isReseller)) {
+    if (!loading && rolesLoaded && (!user || !isReseller)) {
       navigate("/");
       toast.error("Reseller access required");
     }
-  }, [loading, user, isReseller, navigate]);
+  }, [loading, rolesLoaded, user, isReseller, navigate]);
 
   // Fetch notifications and setup realtime subscription
   useEffect(() => {
@@ -188,7 +188,7 @@ export default function ResellerDashboard() {
     })();
   }, [user]);
 
-  if (loading || !isReseller) return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (loading || !rolesLoaded || !isReseller) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
 
   const referralLink = `${window.location.origin}?ref=${user?.id?.slice(0, 8)}`;
 
