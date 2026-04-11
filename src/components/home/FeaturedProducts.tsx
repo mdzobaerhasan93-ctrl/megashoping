@@ -1,14 +1,10 @@
 import ProductCard from "@/components/product/ProductCard";
-import { useAllProducts } from "@/hooks/useProducts";
+import { useFeaturedProducts } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
 
 export default function FeaturedProducts() {
-  const { products, loading } = useAllProducts();
+  const { products: featured, loading } = useFeaturedProducts(12);
   const wishlist = useWishlist();
-
-  const featured = products
-    .filter((p) => p.discountPrice && p.discountPrice < p.price)
-    .slice(0, 12);
 
   if (!loading && featured.length === 0) return null;
 
