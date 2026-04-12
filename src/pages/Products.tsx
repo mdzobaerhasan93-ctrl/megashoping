@@ -1,12 +1,25 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import ProductCard from "@/components/product/ProductCard";
 import { categories } from "@/data/categories";
 import { useAllProducts } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
-import { Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import BackButton from "@/components/ui/BackButton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+
+const ITEMS_PER_PAGE = 20;
+
+function ProductSkeleton() {
+  return (
+    <div className="bg-card rounded-xl border border-border p-2 space-y-2 animate-pulse">
+      <div className="aspect-square rounded-lg bg-muted" />
+      <div className="h-3 bg-muted rounded w-3/4" />
+      <div className="h-3 bg-muted rounded w-1/2" />
+      <div className="h-4 bg-muted rounded w-1/3" />
+    </div>
+  );
+}
 
 export default function Products() {
   const [searchParams] = useSearchParams();
@@ -14,6 +27,10 @@ export default function Products() {
   const category = searchParams.get("category") || "";
   const { products, loading } = useAllProducts();
   const wishlist = useWishlist();
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Reset page when search/category changes
+  useMemo(() => { setCurrentPage(1); }, [search, category]);
 
   const filteredProducts = useMemo(() => {
     let result = products;
@@ -32,6 +49,12 @@ export default function Products() {
     }
     return result;
   }, [products, search, category]);
+
+  const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
+  const paginatedProducts = filteredProducts.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
 
   const title = search
     ? `Search: "${search}"`
@@ -110,12 +133,16 @@ export default function Products() {
         <div className="flex-1">
           <div className="flex items-center justify-between mb-4">
             <h1 className="text-xl sm:text-2xl font-display font-bold text-foreground">{title}</h1>
-            <span className="text-sm text-muted-foreground">{filteredProducts.length} products</span>
+            <span className="text-sm text-muted-foreground">
+              {loading ? "" : `${filteredProducts.length} products`}
+            </span>
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center py-16">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <ProductSkeleton key={i} />
+              ))}
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="text-center py-16">
@@ -123,16 +150,63 @@ export default function Products() {
               <Link to="/products" className="text-primary hover:underline mt-2 inline-block">View all products</Link>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {filteredProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  isWishlisted={wishlist.isInWishlist(product.id)}
-                  onToggleWishlist={() => wishlist.toggleWishlist(product.id)}
-                />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                {paginatedProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    isWishlisted={wishlist.isInWishlist(product.id)}
+                    onToggleWishlist={() => wishlist.toggleWishlist(product.id)}
+                  />
+                ))}
+              </div>
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-2 mt-6">
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="p-2 rounded-lg border border-border hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
+                    let page: number;
+                    if (totalPages <= 7) {
+                      page = i + 1;
+                    } else if (currentPage <= 4) {
+                      page = i + 1;
+                    } else if (currentPage >= totalPages - 3) {
+                      page = totalPages - 6 + i;
+                    } else {
+                      page = currentPage - 3 + i;
+                    }
+                    return (
+                      <button
+                        key={page}
+                        onClick={() => setCurrentPage(page)}
+                        className={`w-9 h-9 rounded-lg text-sm font-medium transition-colors ${
+                          currentPage === page
+                            ? "bg-primary text-primary-foreground"
+                            : "border border-border hover:bg-muted text-foreground"
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    );
+                  })}
+                  <button
+                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                    className="p-2 rounded-lg border border-border hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
