@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
-type Tab = "dashboard" | "products" | "orders" | "banners" | "resellers" | "notifications";
+type Tab = "dashboard" | "products" | "orders" | "banners" | "resellers" | "notifications" | "reviews";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
