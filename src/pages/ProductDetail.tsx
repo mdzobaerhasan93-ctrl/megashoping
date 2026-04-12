@@ -1,13 +1,14 @@
 import { useParams, Link } from "react-router-dom";
-import { Star, ShoppingCart, Minus, Plus, ChevronLeft, Heart, Share2, Copy, MessageCircle } from "lucide-react";
+import { Star, ShoppingCart, Minus, Plus, ChevronLeft, Heart, Share2, Copy, MessageCircle, Loader2, Send } from "lucide-react";
 import { useProductBySlug, useRelatedProducts } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import ProductCard from "@/components/product/ProductCard";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -228,28 +229,7 @@ export default function ProductDetail() {
         </div>
       </div>
 
-      <section className="mb-12">
-        <h2 className="text-lg font-display font-bold text-foreground mb-4">Customer Reviews</h2>
-        <div className="space-y-3">
-          {[
-            { name: "Rahim", rating: 5, comment: "Excellent product! Arrived quickly and as described." },
-            { name: "Fatima", rating: 4, comment: "Good quality for the price. Would recommend." },
-            { name: "Karim", rating: 5, comment: "Very happy with this purchase. Will buy again!" },
-          ].map((review, i) => (
-            <div key={i} className="bg-card p-4 rounded-lg border border-border">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="font-medium text-sm">{review.name}</span>
-                <div className="flex">
-                  {Array.from({ length: 5 }).map((_, j) => (
-                    <Star key={j} className={`w-3 h-3 ${j < review.rating ? "fill-accent text-accent" : "text-border"}`} />
-                  ))}
-                </div>
-              </div>
-              <p className="text-sm text-muted-foreground">{review.comment}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <ReviewsSection productId={product.id} />
 
       {related.length > 0 && (
         <section>
@@ -267,5 +247,161 @@ export default function ProductDetail() {
         </section>
       )}
     </div>
+  );
+}
+
+/* ── Reviews Section ── */
+function ReviewsSection({ productId }: { productId: string }) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const { data: reviews = [], isLoading } = useQuery({
+    queryKey: ["reviews", productId],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("reviews")
+        .select("*")
+        .eq("product_id", productId)
+        .order("created_at", { ascending: false });
+      return data || [];
+    },
+    staleTime: 2 * 60 * 1000,
+  });
+
+  const avgRating = reviews.length > 0
+    ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1)
+    : "0";
+
+  const handleSubmit = async () => {
+    if (!user) { toast.error("Please login to submit a review"); return; }
+    if (rating === 0) { toast.error("Please select a rating"); return; }
+
+    setSubmitting(true);
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("user_id", user.id)
+      .single();
+
+    const { error } = await supabase.from("reviews").insert({
+      product_id: productId,
+      user_id: user.id,
+      user_name: profile?.full_name || user.email?.split("@")[0] || "Customer",
+      rating,
+      comment: comment.trim() || null,
+    });
+
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success("Review submitted!");
+      setRating(0);
+      setComment("");
+      queryClient.invalidateQueries({ queryKey: ["reviews", productId] });
+    }
+    setSubmitting(false);
+  };
+
+  return (
+    <section className="mb-12">
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-lg font-display font-bold text-foreground">
+          Customer Reviews ({reviews.length})
+        </h2>
+        {reviews.length > 0 && (
+          <div className="flex items-center gap-2">
+            <div className="flex">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Star key={i} className={`w-4 h-4 ${i < Math.round(Number(avgRating)) ? "fill-accent text-accent" : "text-border"}`} />
+              ))}
+            </div>
+            <span className="text-sm font-medium text-foreground">{avgRating}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Submit Review Form */}
+      <div className="bg-card border border-border rounded-lg p-4 mb-4">
+        <p className="text-sm font-medium text-foreground mb-2">Rate this product</p>
+        <div className="flex items-center gap-1 mb-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <button
+              key={i}
+              onMouseEnter={() => setHoverRating(i + 1)}
+              onMouseLeave={() => setHoverRating(0)}
+              onClick={() => setRating(i + 1)}
+              className="p-0.5"
+            >
+              <Star
+                className={`w-6 h-6 transition-colors ${
+                  i < (hoverRating || rating)
+                    ? "fill-accent text-accent"
+                    : "text-border hover:text-accent/50"
+                }`}
+              />
+            </button>
+          ))}
+          {rating > 0 && (
+            <span className="text-sm text-muted-foreground ml-2">
+              {["", "Poor", "Fair", "Good", "Very Good", "Excellent"][rating]}
+            </span>
+          )}
+        </div>
+        <textarea
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          placeholder="Write your review (optional)..."
+          rows={2}
+          className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring mb-3"
+        />
+        <button
+          onClick={handleSubmit}
+          disabled={submitting || rating === 0}
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50"
+        >
+          {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+          Submit Review
+        </button>
+      </div>
+
+      {/* Reviews List */}
+      {isLoading ? (
+        <div className="space-y-2">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="bg-card p-4 rounded-lg border border-border animate-pulse">
+              <div className="h-4 bg-muted rounded w-1/4 mb-2" />
+              <div className="h-3 bg-muted rounded w-3/4" />
+            </div>
+          ))}
+        </div>
+      ) : reviews.length === 0 ? (
+        <p className="text-sm text-muted-foreground text-center py-6">No reviews yet. Be the first to review!</p>
+      ) : (
+        <div className="space-y-3">
+          {reviews.map((review) => (
+            <div key={review.id} className="bg-card p-4 rounded-lg border border-border">
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-sm text-foreground">{review.user_name}</span>
+                  <div className="flex">
+                    {Array.from({ length: 5 }).map((_, j) => (
+                      <Star key={j} className={`w-3 h-3 ${j < review.rating ? "fill-accent text-accent" : "text-border"}`} />
+                    ))}
+                  </div>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {new Date(review.created_at).toLocaleDateString("bn-BD")}
+                </span>
+              </div>
+              {review.comment && <p className="text-sm text-muted-foreground">{review.comment}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
