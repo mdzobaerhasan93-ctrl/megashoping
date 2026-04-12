@@ -229,28 +229,7 @@ export default function ProductDetail() {
         </div>
       </div>
 
-      <section className="mb-12">
-        <h2 className="text-lg font-display font-bold text-foreground mb-4">Customer Reviews</h2>
-        <div className="space-y-3">
-          {[
-            { name: "Rahim", rating: 5, comment: "Excellent product! Arrived quickly and as described." },
-            { name: "Fatima", rating: 4, comment: "Good quality for the price. Would recommend." },
-            { name: "Karim", rating: 5, comment: "Very happy with this purchase. Will buy again!" },
-          ].map((review, i) => (
-            <div key={i} className="bg-card p-4 rounded-lg border border-border">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="font-medium text-sm">{review.name}</span>
-                <div className="flex">
-                  {Array.from({ length: 5 }).map((_, j) => (
-                    <Star key={j} className={`w-3 h-3 ${j < review.rating ? "fill-accent text-accent" : "text-border"}`} />
-                  ))}
-                </div>
-              </div>
-              <p className="text-sm text-muted-foreground">{review.comment}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      <ReviewsSection productId={product.id} />
 
       {related.length > 0 && (
         <section>
