@@ -57,6 +57,7 @@ export default function AdminDashboard() {
     { id: "banners" as Tab, label: "Banners", icon: Image },
     { id: "resellers" as Tab, label: "Resellers", icon: UserCheck },
     { id: "notifications" as Tab, label: "Notifications", icon: Bell },
+    { id: "reviews" as Tab, label: "Reviews", icon: MessageSquare },
   ];
 
   return (
