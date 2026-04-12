@@ -8,7 +8,7 @@ import {
   Package, ShoppingCart, Users, DollarSign, LogOut, Image,
   UserCheck, Plus, Pencil, Trash2, X, Check, XCircle, Bell,
   Menu, ChevronLeft, Upload, Search, CheckSquare, Square,
-  Loader2
+  Loader2, Star, MessageSquare
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
