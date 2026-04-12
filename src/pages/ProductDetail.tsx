@@ -1,13 +1,14 @@
 import { useParams, Link } from "react-router-dom";
-import { Star, ShoppingCart, Minus, Plus, ChevronLeft, Heart, Share2, Copy, MessageCircle } from "lucide-react";
+import { Star, ShoppingCart, Minus, Plus, ChevronLeft, Heart, Share2, Copy, MessageCircle, Loader2, Send } from "lucide-react";
 import { useProductBySlug, useRelatedProducts } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import ProductCard from "@/components/product/ProductCard";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
