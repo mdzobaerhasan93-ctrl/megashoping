@@ -15,6 +15,7 @@ function mapDbProduct(p: any): Product {
     images: p.images || [],
     rating: p.rating ?? 4.0,
     reviewCount: p.review_count ?? 0,
+    sizes: p.sizes || [],
     createdAt: p.created_at,
   };
 }

@@ -86,6 +86,7 @@ export type Database = {
           product_id: string | null
           product_name: string
           quantity: number
+          selected_size: string | null
         }
         Insert: {
           created_at?: string
@@ -95,6 +96,7 @@ export type Database = {
           product_id?: string | null
           product_name: string
           quantity?: number
+          selected_size?: string | null
         }
         Update: {
           created_at?: string
@@ -104,6 +106,7 @@ export type Database = {
           product_id?: string | null
           product_name?: string
           quantity?: number
+          selected_size?: string | null
         }
         Relationships: [
           {
@@ -194,6 +197,7 @@ export type Database = {
           price: number
           rating: number | null
           review_count: number | null
+          sizes: string[] | null
           slug: string
           stock: number
           updated_at: string
@@ -209,6 +213,7 @@ export type Database = {
           price?: number
           rating?: number | null
           review_count?: number | null
+          sizes?: string[] | null
           slug: string
           stock?: number
           updated_at?: string
@@ -224,6 +229,7 @@ export type Database = {
           price?: number
           rating?: number | null
           review_count?: number | null
+          sizes?: string[] | null
           slug?: string
           stock?: number
           updated_at?: string

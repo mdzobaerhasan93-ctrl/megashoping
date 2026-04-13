@@ -17,6 +17,7 @@ export default function ProductDetail() {
   const { user, isReseller } = useAuth();
   const wishlist = useWishlist();
   const [qty, setQty] = useState(1);
+  const [selectedSize, setSelectedSize] = useState<string | undefined>(undefined);
   const [showShareMenu, setShowShareMenu] = useState(false);
   const related = useRelatedProducts(product?.category || "", product?.id || "");
 
@@ -51,7 +52,11 @@ export default function ProductDetail() {
     : 0;
 
   const handleAdd = () => {
-    addToCart(product, qty);
+    if (product.sizes && product.sizes.length > 0 && !selectedSize) {
+      toast.error("Please select a size");
+      return;
+    }
+    addToCart(product, qty, selectedSize);
     toast.success(`${product.name} added to cart!`);
   };
 
@@ -199,6 +204,27 @@ export default function ProductDetail() {
               {product.stock > 0 ? `✓ In Stock (${product.stock} available)` : "✕ Out of Stock"}
             </span>
           </div>
+
+          {product.sizes && product.sizes.length > 0 && (
+            <div className="mb-4">
+              <p className="text-sm font-medium text-foreground mb-2">Size:</p>
+              <div className="flex flex-wrap gap-2">
+                {product.sizes.map((size) => (
+                  <button
+                    key={size}
+                    onClick={() => setSelectedSize(size)}
+                    className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
+                      selectedSize === size
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card text-foreground hover:border-primary"
+                    }`}
+                  >
+                    {size}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {product.stock > 0 && (
             <div className="flex items-center gap-4 mb-6">

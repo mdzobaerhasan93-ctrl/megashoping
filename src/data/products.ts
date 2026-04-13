@@ -103,6 +103,7 @@ function generateProduct(name: string, category: string, index: number): Product
     ],
     rating: Math.round((3 + Math.random() * 2) * 10) / 10,
     reviewCount: randomBetween(5, 500),
+    sizes: [],
     createdAt: new Date(2024, randomBetween(0, 11), randomBetween(1, 28)).toISOString(),
   };
 }

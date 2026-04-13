@@ -10,12 +10,14 @@ export interface Product {
   images: string[];
   rating: number;
   reviewCount: number;
+  sizes: string[];
   createdAt: string;
 }
 
 export interface CartItem {
   product: Product;
   quantity: number;
+  selectedSize?: string;
 }
 
 export interface Order {
