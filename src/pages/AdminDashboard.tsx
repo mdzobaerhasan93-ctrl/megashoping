@@ -455,6 +455,12 @@ function ProductsTab() {
               className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring" rows={3} />
           </div>
           <div>
+            <label className="block text-xs font-medium text-muted-foreground mb-1">Sizes (comma separated, e.g. S, M, L, XL, XXL)</label>
+            <input value={form.sizes} onChange={(e) => setForm({ ...form, sizes: e.target.value })}
+              placeholder="S, M, L, XL, XXL"
+              className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+          </div>
+          <div>
             <label className="block text-xs font-medium text-muted-foreground mb-1">Images</label>
             <div className="flex flex-wrap gap-2 mb-2">
               {imageFiles.map((img, i) => (
