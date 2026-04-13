@@ -241,7 +241,7 @@ function ProductsTab() {
   const ITEMS_PER_PAGE = 20;
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
-  const [form, setForm] = useState({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "" });
+  const [form, setForm] = useState({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "", sizes: "" });
   const [imageFiles, setImageFiles] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [search, setSearch] = useState("");
@@ -269,7 +269,7 @@ function ProductsTab() {
   }, [fetchProducts]);
 
   const resetForm = () => {
-    setForm({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "" });
+    setForm({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "", sizes: "" });
     setImageFiles([]);
     setEditing(null);
     setShowForm(false);
@@ -296,6 +296,7 @@ function ProductsTab() {
 
   const handleSave = async () => {
     const slug = form.slug || form.name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+    const sizesArray = form.sizes ? form.sizes.split(",").map(s => s.trim()).filter(Boolean) : [];
     const payload = {
       name: form.name, slug,
       price: Number(form.price) || 0,
@@ -303,6 +304,7 @@ function ProductsTab() {
       stock: Number(form.stock) || 0,
       category: form.category, description: form.description,
       images: imageFiles.length > 0 ? imageFiles : [],
+      sizes: sizesArray,
     };
     if (editing) {
       const { error } = await supabase.from("products").update(payload).eq("id", editing.id);
@@ -361,6 +363,7 @@ function ProductsTab() {
       name: p.name, slug: p.slug, price: String(p.price),
       discount_price: p.discount_price ? String(p.discount_price) : "",
       stock: String(p.stock), category: p.category, description: p.description || "",
+      sizes: (p.sizes || []).join(", "),
     });
     setImageFiles(p.images || []);
     setEditing(p);
