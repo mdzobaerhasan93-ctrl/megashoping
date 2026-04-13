@@ -32,8 +32,8 @@ export default function Cart() {
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Items */}
         <div className="lg:col-span-2 space-y-3">
-          {items.map(({ product, quantity }) => (
-            <div key={product.id} className="bg-card rounded-lg border border-border p-4 flex gap-4">
+          {items.map(({ product, quantity, selectedSize }) => (
+            <div key={`${product.id}-${selectedSize || ''}`} className="bg-card rounded-lg border border-border p-4 flex gap-4">
               <div className="w-20 h-20 bg-muted rounded flex-shrink-0 flex items-center justify-center text-xs text-muted-foreground text-center p-1">
                 {product.name.split(' ').slice(0, 2).join(' ')}
               </div>
@@ -41,6 +41,9 @@ export default function Cart() {
                 <Link to={`/product/${product.slug}`} className="font-medium text-sm text-foreground hover:text-primary line-clamp-1">
                   {product.name}
                 </Link>
+                {selectedSize && (
+                  <span className="text-xs text-muted-foreground">Size: {selectedSize}</span>
+                )}
                 <div className="text-sm mt-1">
                   {product.discountPrice ? (
                     <>
@@ -53,15 +56,15 @@ export default function Cart() {
                 </div>
                 <div className="flex items-center justify-between mt-2">
                   <div className="flex items-center border border-border rounded">
-                    <button onClick={() => updateQuantity(product.id, quantity - 1)} className="p-1 hover:bg-muted">
+                    <button onClick={() => updateQuantity(product.id, quantity - 1, selectedSize)} className="p-1 hover:bg-muted">
                       <Minus className="w-3.5 h-3.5" />
                     </button>
                     <span className="px-3 text-sm">{quantity}</span>
-                    <button onClick={() => updateQuantity(product.id, quantity + 1)} className="p-1 hover:bg-muted">
+                    <button onClick={() => updateQuantity(product.id, quantity + 1, selectedSize)} className="p-1 hover:bg-muted">
                       <Plus className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <button onClick={() => removeFromCart(product.id)} className="text-destructive hover:opacity-80 p-1">
+                  <button onClick={() => removeFromCart(product.id, selectedSize)} className="text-destructive hover:opacity-80 p-1">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
