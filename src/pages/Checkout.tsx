@@ -83,9 +83,10 @@ export default function Checkout() {
       const orderItems = items.map((item) => ({
         order_id: order.id,
         product_id: item.product.id,
-        product_name: item.product.name,
+        product_name: item.product.name + (item.selectedSize ? ` (${item.selectedSize})` : ''),
         quantity: item.quantity,
         price: (item.product.discountPrice || item.product.price) * item.quantity,
+        selected_size: item.selectedSize || null,
       }));
 
       const { error: itemsError } = await supabase.from("order_items").insert(orderItems);
@@ -95,7 +96,7 @@ export default function Checkout() {
       localStorage.removeItem("mms_ref");
 
       const orderItemsText = items
-        .map((i) => `• ${i.product.name} x${i.quantity} = ৳${(i.product.discountPrice || i.product.price) * i.quantity}`)
+        .map((i) => `• ${i.product.name}${i.selectedSize ? ` (${i.selectedSize})` : ''} x${i.quantity} = ৳${(i.product.discountPrice || i.product.price) * i.quantity}`)
         .join("\n");
 
       const message = `🛒 *New Order - Mega Multi Shop*\n\n` +
