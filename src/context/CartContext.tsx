@@ -4,8 +4,8 @@ import { CartItem, Product } from "@/types";
 interface CartContextType {
   items: CartItem[];
   addToCart: (product: Product, quantity?: number, selectedSize?: string) => void;
-  removeFromCart: (productId: string) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
+  removeFromCart: (productId: string, selectedSize?: string) => void;
+  updateQuantity: (productId: string, quantity: number, selectedSize?: string) => void;
   clearCart: () => void;
   totalItems: number;
   subtotal: number;
