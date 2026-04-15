@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -5,26 +6,37 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { CartProvider } from "@/context/CartContext";
 import { AuthProvider } from "@/context/AuthContext";
-import Header from "@/components/layout/Header";
-import Footer from "@/components/layout/Footer";
 
-import Index from "./pages/Index";
-import Products from "./pages/Products";
-import ProductDetail from "./pages/ProductDetail";
-import Cart from "./pages/Cart";
-import Checkout from "./pages/Checkout";
-import Login from "./pages/Login";
-import AdminDashboard from "./pages/AdminDashboard";
-import ResellerDashboard from "./pages/ResellerDashboard";
-import ResellerRegister from "./pages/ResellerRegister";
-import TrackOrder from "./pages/TrackOrder";
-import MyAccount from "./pages/MyAccount";
-import Wishlist from "./pages/Wishlist";
-import AboutUs from "./pages/AboutUs";
-import ContactUs from "./pages/ContactUs";
-import NotFound from "./pages/NotFound";
+const Header = lazy(() => import("@/components/layout/Header"));
+const Footer = lazy(() => import("@/components/layout/Footer"));
+const Index = lazy(() => import("./pages/Index"));
+const Products = lazy(() => import("./pages/Products"));
+const ProductDetail = lazy(() => import("./pages/ProductDetail"));
+const Cart = lazy(() => import("./pages/Cart"));
+const Checkout = lazy(() => import("./pages/Checkout"));
+const Login = lazy(() => import("./pages/Login"));
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const ResellerDashboard = lazy(() => import("./pages/ResellerDashboard"));
+const ResellerRegister = lazy(() => import("./pages/ResellerRegister"));
+const TrackOrder = lazy(() => import("./pages/TrackOrder"));
+const MyAccount = lazy(() => import("./pages/MyAccount"));
+const Wishlist = lazy(() => import("./pages/Wishlist"));
+const AboutUs = lazy(() => import("./pages/AboutUs"));
+const ContactUs = lazy(() => import("./pages/ContactUs"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
+
+function PageLoader({ fullScreen = false }: { fullScreen?: boolean }) {
+  return (
+    <div className={`flex items-center justify-center ${fullScreen ? "min-h-screen bg-background" : "min-h-[60vh] bg-background"}`}>
+      <div className="flex items-center gap-3 text-sm text-muted-foreground">
+        <span className="h-5 w-5 animate-spin rounded-full border-2 border-border border-t-primary" />
+        Loading...
+      </div>
+    </div>
+  );
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -35,39 +47,51 @@ const App = () => (
             <Toaster />
             <Sonner />
             <Routes>
-              {/* Admin & Reseller routes - no header/footer */}
-              <Route path="/admin" element={<AdminDashboard />} />
-              <Route path="/reseller" element={<ResellerDashboard />} />
-
-              {/* Store routes */}
+              <Route
+                path="/admin"
+                element={
+                  <Suspense fallback={<PageLoader fullScreen />}>
+                    <AdminDashboard />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/reseller"
+                element={
+                  <Suspense fallback={<PageLoader fullScreen />}>
+                    <ResellerDashboard />
+                  </Suspense>
+                }
+              />
               <Route
                 path="*"
                 element={
-                  <>
-                    <Header />
-                    <main className="min-h-[60vh]">
-                      <Routes>
-                        <Route path="/" element={<Index />} />
-                        <Route path="/products" element={<Products />} />
-                        <Route path="/product/:slug" element={<ProductDetail />} />
-                        <Route path="/cart" element={<Cart />} />
-                        <Route path="/checkout" element={<Checkout />} />
-                        <Route path="/login" element={<Login />} />
-                        <Route path="/become-reseller" element={<ResellerRegister />} />
-                        <Route path="/track-order" element={<TrackOrder />} />
-                        <Route path="/my-account" element={<MyAccount />} />
-                        <Route path="/wishlist" element={<Wishlist />} />
-                        <Route path="/about" element={<AboutUs />} />
-                        <Route path="/contact" element={<ContactUs />} />
-                        <Route path="*" element={<NotFound />} />
-                      </Routes>
-                    </main>
-                    <Footer />
-                  </>
+                  <Suspense fallback={<PageLoader fullScreen />}>
+                    <>
+                      <Header />
+                      <main className="min-h-[60vh]">
+                        <Routes>
+                          <Route path="/" element={<Index />} />
+                          <Route path="/products" element={<Products />} />
+                          <Route path="/product/:slug" element={<ProductDetail />} />
+                          <Route path="/cart" element={<Cart />} />
+                          <Route path="/checkout" element={<Checkout />} />
+                          <Route path="/login" element={<Login />} />
+                          <Route path="/become-reseller" element={<ResellerRegister />} />
+                          <Route path="/track-order" element={<TrackOrder />} />
+                          <Route path="/my-account" element={<MyAccount />} />
+                          <Route path="/wishlist" element={<Wishlist />} />
+                          <Route path="/about" element={<AboutUs />} />
+                          <Route path="/contact" element={<ContactUs />} />
+                          <Route path="*" element={<NotFound />} />
+                        </Routes>
+                      </main>
+                      <Footer />
+                    </>
+                  </Suspense>
                 }
               />
             </Routes>
-            
           </CartProvider>
         </AuthProvider>
       </BrowserRouter>

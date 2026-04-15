@@ -34,9 +34,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .from("user_roles")
       .select("role")
       .eq("user_id", userId);
-    if (data) {
-      setRoles(data.map((r: any) => r.role as AppRole));
-    }
+
+    setRoles(data ? data.map((r: any) => r.role as AppRole) : []);
     setRolesLoaded(true);
   };
 
@@ -46,7 +45,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .select("full_name, phone, address")
       .eq("user_id", userId)
       .single();
-    if (data) setProfile(data);
+
+    setProfile(data ?? null);
+  };
+
+  const hydrateAuthState = async (nextSession: Session | null) => {
+    setSession(nextSession);
+    setUser(nextSession?.user ?? null);
+
+    if (!nextSession?.user) {
+      setRoles([]);
+      setRolesLoaded(true);
+      setProfile(null);
+      return;
+    }
+
+    setRolesLoaded(false);
+    await Promise.all([
+      fetchRoles(nextSession.user.id),
+      fetchProfile(nextSession.user.id),
+    ]);
   };
 
   const refreshRoles = async () => {
@@ -54,38 +72,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          // Use setTimeout to avoid Supabase deadlock
-          setTimeout(() => {
-            fetchRoles(session.user.id);
-            fetchProfile(session.user.id);
-          }, 0);
-        } else {
-          setRoles([]);
-          setRolesLoaded(true);
-          setProfile(null);
-        }
-        setLoading(false);
-      }
-    );
+    let mounted = true;
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchRoles(session.user.id);
-        fetchProfile(session.user.id);
-      } else {
-        setRolesLoaded(true);
-      }
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (!mounted) return;
+      await hydrateAuthState(session);
+      if (mounted) setLoading(false);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === "INITIAL_SESSION") return;
+      void hydrateAuthState(nextSession);
       setLoading(false);
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signUp = async (email: string, password: string, fullName: string) => {
@@ -110,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setSession(null);
     setRoles([]);
+    setRolesLoaded(true);
     setProfile(null);
   };
 
