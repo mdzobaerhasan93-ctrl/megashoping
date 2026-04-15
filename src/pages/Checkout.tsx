@@ -194,9 +194,9 @@ export default function Checkout() {
           <div className="bg-card rounded-lg border border-border p-5 sticky top-36">
             <h2 className="font-display font-bold text-foreground mb-4">Order Summary</h2>
             <div className="space-y-2 max-h-60 overflow-y-auto mb-4">
-              {items.map(({ product, quantity }) => (
-                <div key={product.id} className="flex justify-between text-sm">
-                  <span className="text-muted-foreground truncate mr-2">{product.name} x{quantity}</span>
+              {items.map(({ product, quantity, selectedSize }) => (
+                <div key={`${product.id}-${selectedSize || ''}`} className="flex justify-between text-sm">
+                  <span className="text-muted-foreground truncate mr-2">{product.name}{selectedSize ? ` (${selectedSize})` : ''} x{quantity}</span>
                   <span className="font-medium whitespace-nowrap">৳{(product.discountPrice || product.price) * quantity}</span>
                 </div>
               ))}

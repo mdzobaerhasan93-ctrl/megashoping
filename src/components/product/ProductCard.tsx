@@ -56,6 +56,11 @@ export default function ProductCard({ product, isWishlisted, onToggleWishlist }:
             <Heart className={`w-3.5 h-3.5 ${isWishlisted ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
           </button>
         )}
+        {product.sizes && product.sizes.length > 0 && (
+          <span className="absolute bottom-2 left-2 px-1.5 py-0.5 text-[10px] font-medium rounded bg-primary/90 text-primary-foreground backdrop-blur">
+            {product.sizes.join(' · ')}
+          </span>
+        )}
         {product.stock === 0 && (
           <div className="absolute inset-0 bg-foreground/50 flex items-center justify-center">
             <span className="px-3 py-1 bg-card text-foreground rounded font-bold text-sm">
