@@ -74,6 +74,15 @@ export default function ProductCard({ product, isWishlisted, onToggleWishlist }:
         <h3 className="text-sm font-medium text-foreground line-clamp-2 mb-1 group-hover:text-primary transition-colors">
           {product.name}
         </h3>
+        {product.shopName && (
+          <Link
+            to={`/shop/${encodeURIComponent(product.shopName)}`}
+            onClick={(e) => e.stopPropagation()}
+            className="text-[11px] text-primary hover:underline truncate mb-1"
+          >
+            🏪 {product.shopName}
+          </Link>
+        )}
         <div className="flex items-center gap-1 mb-2">
           <Star className="w-3.5 h-3.5 fill-accent text-accent" />
           <span className="text-xs text-muted-foreground">
