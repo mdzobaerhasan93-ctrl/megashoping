@@ -382,50 +382,21 @@ export default function ResellerDashboard() {
 
         {/* Sales Chart */}
         {salesDetails.length > 0 && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Daily Sales Bar Chart */}
-            <div className="bg-card rounded-lg border border-border p-5">
-              <h2 className="font-display font-bold text-foreground mb-4 flex items-center gap-2">
-                <BarChart3 className="w-5 h-5 text-primary" /> দৈনিক বিক্রি (৳)
-              </h2>
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={(() => {
-                  const dailyMap = new Map<string, number>();
-                  salesDetails.forEach(s => {
-                    const date = s.order_date ? new Date(s.order_date).toLocaleDateString("bn-BD", { day: "numeric", month: "short" }) : "N/A";
-                    dailyMap.set(date, (dailyMap.get(date) || 0) + s.total);
-                  });
-                  return Array.from(dailyMap.entries()).map(([date, total]) => ({ date, total }));
-                })()}>
-                  <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip formatter={(value: number) => [`৳${value.toLocaleString()}`, "বিক্রি"]} />
-                  <Bar dataKey="total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            {/* Commission Trend Line Chart */}
-            <div className="bg-card rounded-lg border border-border p-5">
-              <h2 className="font-display font-bold text-foreground mb-4 flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-success" /> কমিশন ট্রেন্ড (৳)
-              </h2>
-              <ResponsiveContainer width="100%" height={280}>
-                <LineChart data={commissions.slice().reverse().map(c => ({
-                  date: new Date(c.created_at).toLocaleDateString("bn-BD", { day: "numeric", month: "short" }),
-                  amount: Number(c.commission_amount),
-                }))}>
-                  <CartesianGrid strokeDasharray="3 3" className="opacity-30" />
-                  <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip formatter={(value: number) => [`৳${value.toLocaleString()}`, "কমিশন"]} />
-                  <Line type="monotone" dataKey="amount" stroke="hsl(var(--success))" strokeWidth={2} dot={{ r: 4 }} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+          <Suspense fallback={<ChartFallback />}>
+            <ResellerCharts salesDetails={salesDetails} commissions={commissions} />
+          </Suspense>
         )}
+
+        {/* Shop Name */}
+        <Suspense fallback={<ChartFallback />}>
+          <ShopNameEditor userId={user!.id} />
+        </Suspense>
+
+        {/* My Products */}
+        <Suspense fallback={<ChartFallback />}>
+          <ResellerProducts userId={user!.id} />
+        </Suspense>
+
 
         {/* Top Selling Products */}
         <div className="bg-card rounded-lg border border-border p-5">
