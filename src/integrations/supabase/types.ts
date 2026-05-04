@@ -196,6 +196,7 @@ export type Database = {
           name: string
           price: number
           rating: number | null
+          reseller_id: string | null
           review_count: number | null
           sizes: string[] | null
           slug: string
@@ -212,6 +213,7 @@ export type Database = {
           name: string
           price?: number
           rating?: number | null
+          reseller_id?: string | null
           review_count?: number | null
           sizes?: string[] | null
           slug: string
@@ -228,6 +230,7 @@ export type Database = {
           name?: string
           price?: number
           rating?: number | null
+          reseller_id?: string | null
           review_count?: number | null
           sizes?: string[] | null
           slug?: string
@@ -243,6 +246,7 @@ export type Database = {
           full_name: string | null
           id: string
           phone: string | null
+          shop_name: string | null
           updated_at: string
           user_id: string
         }
@@ -252,6 +256,7 @@ export type Database = {
           full_name?: string | null
           id?: string
           phone?: string | null
+          shop_name?: string | null
           updated_at?: string
           user_id: string
         }
@@ -261,6 +266,7 @@ export type Database = {
           full_name?: string | null
           id?: string
           phone?: string | null
+          shop_name?: string | null
           updated_at?: string
           user_id?: string
         }
