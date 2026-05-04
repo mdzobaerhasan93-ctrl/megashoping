@@ -11,6 +11,8 @@ export interface Product {
   rating: number;
   reviewCount: number;
   sizes: string[];
+  shopName?: string | null;
+  resellerId?: string | null;
   createdAt: string;
 }
 
