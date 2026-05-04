@@ -1,10 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Link2, DollarSign, ArrowDownCircle, LogOut, Copy, TrendingUp, Package, Bell, ShoppingCart, BarChart3, Share2, Loader2 } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from "recharts";
+
+const ResellerCharts = lazy(() => import("@/components/reseller/ResellerCharts"));
+const ResellerProducts = lazy(() => import("@/components/reseller/ResellerProducts"));
+const ShopNameEditor = lazy(() => import("@/components/reseller/ShopNameEditor"));
+
+const ChartFallback = () => (
+  <div className="bg-card rounded-lg border border-border p-5 h-[320px] flex items-center justify-center">
+    <Loader2 className="w-6 h-6 animate-spin text-primary" />
+  </div>
+);
 
 interface TopProduct {
   product_name: string;
