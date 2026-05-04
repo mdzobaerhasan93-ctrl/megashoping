@@ -23,6 +23,7 @@ const MyAccount = lazy(() => import("./pages/MyAccount"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const AboutUs = lazy(() => import("./pages/AboutUs"));
 const ContactUs = lazy(() => import("./pages/ContactUs"));
+const ShopPage = lazy(() => import("./pages/ShopPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
@@ -83,6 +84,7 @@ const App = () => (
                           <Route path="/wishlist" element={<Wishlist />} />
                           <Route path="/about" element={<AboutUs />} />
                           <Route path="/contact" element={<ContactUs />} />
+                          <Route path="/shop/:shopname" element={<ShopPage />} />
                           <Route path="*" element={<NotFound />} />
                         </Routes>
                       </main>

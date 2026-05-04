@@ -198,6 +198,7 @@ export type Database = {
           rating: number | null
           reseller_id: string | null
           review_count: number | null
+          shop_name: string | null
           sizes: string[] | null
           slug: string
           stock: number
@@ -215,6 +216,7 @@ export type Database = {
           rating?: number | null
           reseller_id?: string | null
           review_count?: number | null
+          shop_name?: string | null
           sizes?: string[] | null
           slug: string
           stock?: number
@@ -232,6 +234,7 @@ export type Database = {
           rating?: number | null
           reseller_id?: string | null
           review_count?: number | null
+          shop_name?: string | null
           sizes?: string[] | null
           slug?: string
           stock?: number
@@ -451,7 +454,21 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      reseller_shops: {
+        Row: {
+          shop_name: string | null
+          user_id: string | null
+        }
+        Insert: {
+          shop_name?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          shop_name?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       has_role: {

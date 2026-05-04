@@ -117,6 +117,14 @@ export default function ProductDetail() {
         </div>
 
         <div>
+          {product.shopName && (
+            <a
+              href={`/shop/${encodeURIComponent(product.shopName)}`}
+              className="inline-block text-sm text-primary hover:underline mb-2"
+            >
+              🏪 Sold by {product.shopName}
+            </a>
+          )}
           <div className="flex items-start justify-between gap-2 mb-2">
             <h1 className="text-xl sm:text-2xl font-display font-bold text-foreground">
               {product.name}

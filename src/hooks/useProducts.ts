@@ -16,8 +16,28 @@ function mapDbProduct(p: any): Product {
     rating: p.rating ?? 4.0,
     reviewCount: p.review_count ?? 0,
     sizes: p.sizes || [],
+    shopName: p.shop_name ?? null,
+    resellerId: p.reseller_id ?? null,
     createdAt: p.created_at,
   };
+}
+
+export function useProductsByReseller(resellerId: string | null) {
+  const { data, isLoading } = useQuery({
+    queryKey: ["products", "reseller", resellerId],
+    queryFn: async () => {
+      if (!resellerId) return [];
+      const { data } = await supabase
+        .from("products")
+        .select("*")
+        .eq("reseller_id", resellerId)
+        .order("created_at", { ascending: false });
+      return (data || []).map(mapDbProduct);
+    },
+    enabled: !!resellerId,
+    staleTime: 5 * 60 * 1000,
+  });
+  return { products: data || [], loading: isLoading };
 }
 
 async function fetchAllProducts(): Promise<Product[]> {
