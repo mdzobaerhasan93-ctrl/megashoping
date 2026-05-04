@@ -84,6 +84,7 @@ const App = () => (
                           <Route path="/wishlist" element={<Wishlist />} />
                           <Route path="/about" element={<AboutUs />} />
                           <Route path="/contact" element={<ContactUs />} />
+                          <Route path="/shop/:shopname" element={<ShopPage />} />
                           <Route path="*" element={<NotFound />} />
                         </Routes>
                       </main>
