@@ -31,7 +31,6 @@ export default function Header() {
 
   const handleLogout = async () => {
     await signOut();
-    setUserDropdown(false);
     navigate("/");
   };
 
