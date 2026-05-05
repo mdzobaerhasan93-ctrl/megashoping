@@ -14,7 +14,40 @@ export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [catDropdown, setCatDropdown] = useState(false);
   const [userDropdown, setUserDropdown] = useState(false);
+  const [imgSearching, setImgSearching] = useState(false);
   const navigate = useNavigate();
+
+  const handleImageSearch = async (file: File) => {
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image too large (max 5MB)");
+      return;
+    }
+    setImgSearching(true);
+    try {
+      const reader = new FileReader();
+      const base64 = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const { data, error } = await supabase.functions.invoke("image-search", {
+        body: { imageBase64: base64 },
+      });
+      if (error) throw error;
+      const kw = (data?.keywords || "").trim();
+      if (kw) {
+        navigate(`/products?search=${encodeURIComponent(kw)}`);
+        toast.success(`Searching: ${kw}`);
+      } else {
+        toast.error("Could not identify product");
+      }
+    } catch (e: any) {
+      toast.error(e?.message || "Image search failed");
+    } finally {
+      setImgSearching(false);
+    }
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
