@@ -172,8 +172,13 @@ export default function Header() {
               placeholder="Search..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-3 py-2 rounded-l-lg border-2 border-r-0 border-primary/30 bg-background text-foreground focus:outline-none focus:border-primary text-sm"
+              className="w-full px-3 py-2 border-2 border-r-0 border-primary/30 bg-background text-foreground focus:outline-none focus:border-primary text-sm rounded-l-lg"
             />
+            <label className="px-3 flex items-center bg-background border-2 border-r-0 border-primary/30 cursor-pointer" title="ছবি দিয়ে সার্চ">
+              {imgSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4 text-primary" />}
+              <input type="file" accept="image/*" capture="environment" className="hidden" disabled={imgSearching}
+                onChange={(e) => e.target.files?.[0] && handleImageSearch(e.target.files[0])} />
+            </label>
             <button type="submit" className="px-4 bg-gradient-primary text-primary-foreground rounded-r-lg">
               <Search className="w-4 h-4" />
             </button>
