@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ShoppingCart, Search, Menu, X, User, ChevronDown, LogOut, Shield, Users2, Heart } from "lucide-react";
+import { ShoppingCart, Search, Menu, X, User, ChevronDown, LogOut, Shield, Users2, Heart, Camera, Loader2 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { categories } from "@/data/categories";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export default function Header() {
   const { totalItems } = useCart();
