@@ -136,8 +136,13 @@ export default function Header() {
                 placeholder="Search products... (type 'Admin' for admin panel)"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-l-lg border-2 border-r-0 border-primary/30 bg-background text-foreground focus:outline-none focus:border-primary transition-colors"
+                className="w-full px-4 py-2.5 border-2 border-r-0 border-primary/30 bg-background text-foreground focus:outline-none focus:border-primary transition-colors rounded-l-lg"
               />
+              <label className="px-3 flex items-center bg-background border-2 border-r-0 border-primary/30 cursor-pointer hover:bg-muted" title="ছবি দিয়ে সার্চ">
+                {imgSearching ? <Loader2 className="w-5 h-5 animate-spin" /> : <Camera className="w-5 h-5 text-primary" />}
+                <input type="file" accept="image/*" className="hidden" disabled={imgSearching}
+                  onChange={(e) => e.target.files?.[0] && handleImageSearch(e.target.files[0])} />
+              </label>
               <button type="submit" className="px-5 bg-gradient-primary text-primary-foreground rounded-r-lg hover:opacity-90 transition-opacity">
                 <Search className="w-5 h-5" />
               </button>
