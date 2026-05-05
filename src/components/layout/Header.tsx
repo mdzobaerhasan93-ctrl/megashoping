@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ShoppingCart, Search, Menu, X, User, ChevronDown, LogOut, Shield, Users2, Heart, Camera, Loader2 } from "lucide-react";
+import { ShoppingCart, Search, Menu, X, ChevronDown, Heart, Camera } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { categories } from "@/data/categories";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import ImageSearchDialog from "@/components/search/ImageSearchDialog";
 
 export default function Header() {
   const { totalItems } = useCart();
@@ -13,41 +12,8 @@ export default function Header() {
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [catDropdown, setCatDropdown] = useState(false);
-  const [userDropdown, setUserDropdown] = useState(false);
-  const [imgSearching, setImgSearching] = useState(false);
+  const [imgDialogOpen, setImgDialogOpen] = useState(false);
   const navigate = useNavigate();
-
-  const handleImageSearch = async (file: File) => {
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image too large (max 5MB)");
-      return;
-    }
-    setImgSearching(true);
-    try {
-      const reader = new FileReader();
-      const base64 = await new Promise<string>((resolve, reject) => {
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-      const { data, error } = await supabase.functions.invoke("image-search", {
-        body: { imageBase64: base64 },
-      });
-      if (error) throw error;
-      const kw = (data?.keywords || "").trim();
-      if (kw) {
-        navigate(`/products?search=${encodeURIComponent(kw)}`);
-        toast.success(`Searching: ${kw}`);
-      } else {
-        toast.error("Could not identify product");
-      }
-    } catch (e: any) {
-      toast.error(e?.message || "Image search failed");
-    } finally {
-      setImgSearching(false);
-    }
-  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,11 +104,9 @@ export default function Header() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full px-4 py-2.5 border-2 border-r-0 border-primary/30 bg-background text-foreground focus:outline-none focus:border-primary transition-colors rounded-l-lg"
               />
-              <label className="px-3 flex items-center bg-background border-2 border-r-0 border-primary/30 cursor-pointer hover:bg-muted" title="ছবি দিয়ে সার্চ">
-                {imgSearching ? <Loader2 className="w-5 h-5 animate-spin" /> : <Camera className="w-5 h-5 text-primary" />}
-                <input type="file" accept="image/*" className="hidden" disabled={imgSearching}
-                  onChange={(e) => e.target.files?.[0] && handleImageSearch(e.target.files[0])} />
-              </label>
+              <button type="button" onClick={() => setImgDialogOpen(true)} className="px-3 flex items-center bg-background border-2 border-r-0 border-primary/30 hover:bg-muted" title="ছবি দিয়ে সার্চ">
+                <Camera className="w-5 h-5 text-primary" />
+              </button>
               <button type="submit" className="px-5 bg-gradient-primary text-primary-foreground rounded-r-lg hover:opacity-90 transition-opacity">
                 <Search className="w-5 h-5" />
               </button>
@@ -174,11 +138,9 @@ export default function Header() {
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full px-3 py-2 border-2 border-r-0 border-primary/30 bg-background text-foreground focus:outline-none focus:border-primary text-sm rounded-l-lg"
             />
-            <label className="px-3 flex items-center bg-background border-2 border-r-0 border-primary/30 cursor-pointer" title="ছবি দিয়ে সার্চ">
-              {imgSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4 text-primary" />}
-              <input type="file" accept="image/*" capture="environment" className="hidden" disabled={imgSearching}
-                onChange={(e) => e.target.files?.[0] && handleImageSearch(e.target.files[0])} />
-            </label>
+            <button type="button" onClick={() => setImgDialogOpen(true)} className="px-3 flex items-center bg-background border-2 border-r-0 border-primary/30" title="ছবি দিয়ে সার্চ">
+              <Camera className="w-4 h-4 text-primary" />
+            </button>
             <button type="submit" className="px-4 bg-gradient-primary text-primary-foreground rounded-r-lg">
               <Search className="w-4 h-4" />
             </button>
