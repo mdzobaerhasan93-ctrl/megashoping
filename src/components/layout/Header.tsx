@@ -203,6 +203,11 @@ export default function Header() {
           </div>
         </div>
       )}
+      <ImageSearchDialog
+        open={imgDialogOpen}
+        onClose={() => setImgDialogOpen(false)}
+        onKeywords={(kw) => setSearchQuery(kw)}
+      />
     </header>
   );
 }
