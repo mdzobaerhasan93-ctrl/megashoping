@@ -1,14 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import ProductCard from "@/components/product/ProductCard";
 import { categories } from "@/data/categories";
 import { useAllProducts } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import BackButton from "@/components/ui/BackButton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-
-const ITEMS_PER_PAGE = 20;
 
 function ProductSkeleton() {
   return (
