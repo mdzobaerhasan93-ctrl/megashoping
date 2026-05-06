@@ -28,6 +28,7 @@ export default function ResellerProducts({ userId }: { userId: string }) {
     description: "",
     image: "",
     category: "fashion",
+    copies: "1",
   });
 
   const fetchMine = async () => {
