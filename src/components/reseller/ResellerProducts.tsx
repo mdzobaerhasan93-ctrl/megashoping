@@ -47,7 +47,7 @@ export default function ResellerProducts({ userId }: { userId: string }) {
   }, [userId]);
 
   const reset = () => {
-    setForm({ name: "", price: "", stock: "1", description: "", image: "", category: "fashion" });
+    setForm({ name: "", price: "", stock: "1", description: "", image: "", category: "fashion", copies: "1" });
     setEditingId(null);
     setShowForm(false);
   };
