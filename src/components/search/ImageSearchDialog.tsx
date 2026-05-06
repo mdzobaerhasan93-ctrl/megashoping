@@ -97,34 +97,51 @@ export default function ImageSearchDialog({ open, onClose, onKeywords }: Props) 
       return;
     }
     setLoading(true);
+    setResults(null);
     try {
       const images = files.map((f) => f.url);
       const { data, error } = await supabase.functions.invoke("image-search", {
         body: { images },
       });
       if (error) throw error;
-      const kw = (data?.keywords || "").trim();
-      if (!kw) {
+      const combined = (data?.combined || data?.keywords || "").trim();
+      const perImage: string[] = Array.isArray(data?.perImage) ? data.perImage : [combined];
+      if (!combined) {
         toast.error("Could not identify product");
         return;
       }
       const thumb = await makeThumb(images[0]);
       const newHistory = [
-        { keywords: kw, thumb, count: images.length, ts: Date.now() },
-        ...history.filter((h) => h.keywords !== kw),
+        { keywords: combined, thumb, count: images.length, ts: Date.now() },
+        ...history.filter((h) => h.keywords !== combined),
       ];
       saveHistory(newHistory);
       setHistory(newHistory);
-      onKeywords(kw);
-      navigate(`/products?search=${encodeURIComponent(kw)}`);
-      toast.success(`Searching: ${kw}`);
-      onClose();
-      setFiles([]);
+
+      // Single image → navigate directly. Multi → show selector.
+      if (images.length === 1) {
+        onKeywords(combined);
+        navigate(`/products?search=${encodeURIComponent(combined)}`);
+        toast.success(`Searching: ${combined}`);
+        onClose();
+        setFiles([]);
+      } else {
+        setResults({ perImage, combined });
+      }
     } catch (e: any) {
       toast.error(e?.message || "Image search failed");
     } finally {
       setLoading(false);
     }
+  };
+
+  const pickKeyword = (kw: string) => {
+    onKeywords(kw);
+    navigate(`/products?search=${encodeURIComponent(kw)}`);
+    toast.success(`Searching: ${kw}`);
+    onClose();
+    setFiles([]);
+    setResults(null);
   };
 
   const reuseHistory = (h: HistoryItem) => {
