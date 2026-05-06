@@ -28,6 +28,7 @@ export default function ResellerProducts({ userId }: { userId: string }) {
     description: "",
     image: "",
     category: "fashion",
+    copies: "1",
   });
 
   const fetchMine = async () => {
@@ -46,7 +47,7 @@ export default function ResellerProducts({ userId }: { userId: string }) {
   }, [userId]);
 
   const reset = () => {
-    setForm({ name: "", price: "", stock: "1", description: "", image: "", category: "fashion" });
+    setForm({ name: "", price: "", stock: "1", description: "", image: "", category: "fashion", copies: "1" });
     setEditingId(null);
     setShowForm(false);
   };
@@ -68,8 +69,8 @@ export default function ResellerProducts({ userId }: { userId: string }) {
       toast.error("Name and price are required");
       return;
     }
-    const slug = form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") + "-" + Date.now().toString(36);
-    const payload: any = {
+    const baseSlug = form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    const basePayload: any = {
       name: form.name.trim(),
       price: Number(form.price),
       stock: Number(form.stock) || 0,
@@ -80,14 +81,18 @@ export default function ResellerProducts({ userId }: { userId: string }) {
     };
 
     if (editingId) {
-      const { error } = await supabase.from("products").update(payload).eq("id", editingId);
+      const { error } = await supabase.from("products").update(basePayload).eq("id", editingId);
       if (error) return toast.error(error.message);
       toast.success("Product updated");
     } else {
-      payload.slug = slug;
-      const { error } = await supabase.from("products").insert(payload);
+      const copies = Math.min(5, Math.max(1, Number(form.copies) || 1));
+      const rows = Array.from({ length: copies }, (_, i) => ({
+        ...basePayload,
+        slug: `${baseSlug}-${Date.now().toString(36)}-${i + 1}`,
+      }));
+      const { error } = await supabase.from("products").insert(rows);
       if (error) return toast.error(error.message);
-      toast.success("Product added — now live in store!");
+      toast.success(copies > 1 ? `${copies} copies published!` : "Product added — now live in store!");
     }
     reset();
     fetchMine();
@@ -102,6 +107,7 @@ export default function ResellerProducts({ userId }: { userId: string }) {
       description: p.description || "",
       image: p.images?.[0] || "",
       category: p.category,
+      copies: "1",
     });
     setShowForm(true);
   };
@@ -162,6 +168,20 @@ export default function ResellerProducts({ userId }: { userId: string }) {
               <option key={c} value={c}>{c}</option>
             ))}
           </select>
+          {!editingId && (
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">কয়টি কপি যোগ করবেন? (একই প্রোডাক্ট)</label>
+              <select
+                value={form.copies}
+                onChange={(e) => setForm({ ...form, copies: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm"
+              >
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>{n} কপি{n > 1 ? " (auto duplicate)" : ""}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <textarea
             placeholder="বিবরণ"
             value={form.description}
