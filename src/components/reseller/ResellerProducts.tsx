@@ -103,6 +103,7 @@ export default function ResellerProducts({ userId }: { userId: string }) {
       description: p.description || "",
       image: p.images?.[0] || "",
       category: p.category,
+      copies: "1",
     });
     setShowForm(true);
   };
