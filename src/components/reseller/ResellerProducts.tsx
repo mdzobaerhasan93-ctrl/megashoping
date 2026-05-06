@@ -168,6 +168,20 @@ export default function ResellerProducts({ userId }: { userId: string }) {
               <option key={c} value={c}>{c}</option>
             ))}
           </select>
+          {!editingId && (
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">কয়টি কপি যোগ করবেন? (একই প্রোডাক্ট)</label>
+              <select
+                value={form.copies}
+                onChange={(e) => setForm({ ...form, copies: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm"
+              >
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>{n} কপি{n > 1 ? " (auto duplicate)" : ""}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <textarea
             placeholder="বিবরণ"
             value={form.description}
