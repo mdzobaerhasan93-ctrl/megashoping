@@ -65,6 +65,7 @@ export default function ImageSearchDialog({ open, onClose, onKeywords }: Props) 
   const [files, setFiles] = useState<{ file: File; url: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [results, setResults] = useState<{ perImage: string[]; combined: string } | null>(null);
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
 
