@@ -69,8 +69,8 @@ export default function ResellerProducts({ userId }: { userId: string }) {
       toast.error("Name and price are required");
       return;
     }
-    const slug = form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") + "-" + Date.now().toString(36);
-    const payload: any = {
+    const baseSlug = form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    const basePayload: any = {
       name: form.name.trim(),
       price: Number(form.price),
       stock: Number(form.stock) || 0,
@@ -81,14 +81,18 @@ export default function ResellerProducts({ userId }: { userId: string }) {
     };
 
     if (editingId) {
-      const { error } = await supabase.from("products").update(payload).eq("id", editingId);
+      const { error } = await supabase.from("products").update(basePayload).eq("id", editingId);
       if (error) return toast.error(error.message);
       toast.success("Product updated");
     } else {
-      payload.slug = slug;
-      const { error } = await supabase.from("products").insert(payload);
+      const copies = Math.min(5, Math.max(1, Number(form.copies) || 1));
+      const rows = Array.from({ length: copies }, (_, i) => ({
+        ...basePayload,
+        slug: `${baseSlug}-${Date.now().toString(36)}-${i + 1}`,
+      }));
+      const { error } = await supabase.from("products").insert(rows);
       if (error) return toast.error(error.message);
-      toast.success("Product added — now live in store!");
+      toast.success(copies > 1 ? `${copies} copies published!` : "Product added — now live in store!");
     }
     reset();
     fetchMine();
