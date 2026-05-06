@@ -24,10 +24,6 @@ export default function Products() {
   const category = searchParams.get("category") || "";
   const { products, loading } = useAllProducts();
   const wishlist = useWishlist();
-  const [currentPage, setCurrentPage] = useState(1);
-
-  // Reset page when search/category changes
-  useMemo(() => { setCurrentPage(1); }, [search, category]);
 
   const filteredProducts = useMemo(() => {
     let result = products;
@@ -47,11 +43,7 @@ export default function Products() {
     return result;
   }, [products, search, category]);
 
-  const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
-  const paginatedProducts = filteredProducts.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  );
+  const paginatedProducts = filteredProducts;
 
   const title = search
     ? `Search: "${search}"`
