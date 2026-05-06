@@ -20,15 +20,15 @@ function rateLimit(ip: string) {
   return { ok: true, retryAfter: 0 };
 }
 
-async function callAI(images: string[], attempt = 0): Promise<Response> {
+async function callAI(images: string[], mode: "single" | "combined", attempt = 0): Promise<Response> {
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+  const text =
+    mode === "combined"
+      ? `Analyze these ${images.length} images together. Identify the common product type or what they jointly suggest. Return short search keywords only.`
+      : "What product is in this image? Give short search keywords.";
+
   const userContent: any[] = [
-    {
-      type: "text",
-      text: images.length > 1
-        ? `Analyze these ${images.length} images together. Identify the common product type or what they jointly suggest. Return short search keywords only.`
-        : "What product is in this image? Give short search keywords.",
-    },
+    { type: "text", text },
     ...images.map((url) => ({ type: "image_url", image_url: { url } })),
   ];
 
@@ -51,13 +51,26 @@ async function callAI(images: string[], attempt = 0): Promise<Response> {
     }),
   });
 
-  // Retry on transient errors (5xx or 429) up to 2 times
   if ((resp.status >= 500 || resp.status === 429) && attempt < 2) {
     const delay = 500 * Math.pow(2, attempt);
     await new Promise((r) => setTimeout(r, delay));
-    return callAI(images, attempt + 1);
+    return callAI(images, mode, attempt + 1);
   }
   return resp;
+}
+
+async function extractKeywords(images: string[], mode: "single" | "combined"): Promise<string> {
+  const resp = await callAI(images, mode);
+  if (!resp.ok) {
+    const t = await resp.text();
+    console.error("AI error", resp.status, t);
+    throw new Response(JSON.stringify({ error: "AI failed", status: resp.status }), {
+      status: resp.status === 429 ? 429 : resp.status === 402 ? 402 : 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    }) as any;
+  }
+  const data = await resp.json();
+  return (data.choices?.[0]?.message?.content || "").trim();
 }
 
 Deno.serve(async (req) => {
@@ -74,7 +87,6 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    // Accept either { imageBase64 } or { images: [...] }
     const images: string[] = Array.isArray(body.images)
       ? body.images.filter((x: any) => typeof x === "string")
       : body.imageBase64
@@ -94,31 +106,27 @@ Deno.serve(async (req) => {
       });
     }
 
-    const resp = await callAI(images);
-    if (!resp.ok) {
-      const t = await resp.text();
-      console.error("AI error", resp.status, t);
-      if (resp.status === 429)
-        return new Response(JSON.stringify({ error: "AI rate limit, try again later" }), {
-          status: 429,
+    try {
+      if (images.length === 1) {
+        const kw = await extractKeywords(images, "single");
+        return new Response(JSON.stringify({ keywords: kw, perImage: [kw], combined: kw }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
-      if (resp.status === 402)
-        return new Response(JSON.stringify({ error: "AI credits exhausted" }), {
-          status: 402,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      return new Response(JSON.stringify({ error: "AI failed" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+      }
 
-    const data = await resp.json();
-    const keywords = data.choices?.[0]?.message?.content?.trim() || "";
-    return new Response(JSON.stringify({ keywords }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+      // Multi-image: per-image + combined in parallel
+      const perPromises = images.map((img) => extractKeywords([img], "single"));
+      const combinedPromise = extractKeywords(images, "combined");
+      const [perImage, combined] = await Promise.all([Promise.all(perPromises), combinedPromise]);
+
+      return new Response(
+        JSON.stringify({ keywords: combined, combined, perImage }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    } catch (errResp) {
+      if (errResp instanceof Response) return errResp;
+      throw errResp;
+    }
   } catch (e) {
     return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "error" }), {
       status: 500,

@@ -65,6 +65,7 @@ export default function ImageSearchDialog({ open, onClose, onKeywords }: Props) 
   const [files, setFiles] = useState<{ file: File; url: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [results, setResults] = useState<{ perImage: string[]; combined: string } | null>(null);
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -96,34 +97,51 @@ export default function ImageSearchDialog({ open, onClose, onKeywords }: Props) 
       return;
     }
     setLoading(true);
+    setResults(null);
     try {
       const images = files.map((f) => f.url);
       const { data, error } = await supabase.functions.invoke("image-search", {
         body: { images },
       });
       if (error) throw error;
-      const kw = (data?.keywords || "").trim();
-      if (!kw) {
+      const combined = (data?.combined || data?.keywords || "").trim();
+      const perImage: string[] = Array.isArray(data?.perImage) ? data.perImage : [combined];
+      if (!combined) {
         toast.error("Could not identify product");
         return;
       }
       const thumb = await makeThumb(images[0]);
       const newHistory = [
-        { keywords: kw, thumb, count: images.length, ts: Date.now() },
-        ...history.filter((h) => h.keywords !== kw),
+        { keywords: combined, thumb, count: images.length, ts: Date.now() },
+        ...history.filter((h) => h.keywords !== combined),
       ];
       saveHistory(newHistory);
       setHistory(newHistory);
-      onKeywords(kw);
-      navigate(`/products?search=${encodeURIComponent(kw)}`);
-      toast.success(`Searching: ${kw}`);
-      onClose();
-      setFiles([]);
+
+      // Single image → navigate directly. Multi → show selector.
+      if (images.length === 1) {
+        onKeywords(combined);
+        navigate(`/products?search=${encodeURIComponent(combined)}`);
+        toast.success(`Searching: ${combined}`);
+        onClose();
+        setFiles([]);
+      } else {
+        setResults({ perImage, combined });
+      }
     } catch (e: any) {
       toast.error(e?.message || "Image search failed");
     } finally {
       setLoading(false);
     }
+  };
+
+  const pickKeyword = (kw: string) => {
+    onKeywords(kw);
+    navigate(`/products?search=${encodeURIComponent(kw)}`);
+    toast.success(`Searching: ${kw}`);
+    onClose();
+    setFiles([]);
+    setResults(null);
   };
 
   const reuseHistory = (h: HistoryItem) => {
@@ -199,6 +217,45 @@ export default function ImageSearchDialog({ open, onClose, onKeywords }: Props) 
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Search className="w-5 h-5" />}
             {loading ? "Analyzing..." : `Search with ${files.length || ""} image${files.length === 1 ? "" : "s"}`}
           </button>
+
+          {/* Multi-image results: per-image + combined */}
+          {results && files.length > 1 && (
+            <div className="border border-primary/30 rounded-lg p-3 space-y-3 bg-muted/30">
+              <p className="text-sm font-semibold">Tap a keyword to search:</p>
+
+              <button
+                onClick={() => pickKeyword(results.combined)}
+                className="w-full flex items-center gap-3 p-2 bg-gradient-primary text-primary-foreground rounded-lg hover:opacity-90 text-left"
+              >
+                <Search className="w-4 h-4 shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs opacity-80">Combined ({files.length} images)</p>
+                  <p className="text-sm font-semibold truncate">{results.combined}</p>
+                </div>
+              </button>
+
+              <div>
+                <p className="text-xs text-muted-foreground mb-1.5">Per image</p>
+                <div className="space-y-1.5">
+                  {files.map((f, i) => {
+                    const kw = results.perImage[i];
+                    if (!kw) return null;
+                    return (
+                      <button
+                        key={i}
+                        onClick={() => pickKeyword(kw)}
+                        className="w-full flex items-center gap-2 p-1.5 hover:bg-background rounded-lg text-left border border-border"
+                      >
+                        <img src={f.url} alt="" className="w-9 h-9 rounded object-cover" />
+                        <p className="text-sm font-medium truncate flex-1">{kw}</p>
+                        <Search className="w-3.5 h-3.5 text-muted-foreground" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* History */}
           {history.length > 0 && (
