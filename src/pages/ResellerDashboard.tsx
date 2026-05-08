@@ -320,24 +320,28 @@ export default function ResellerDashboard() {
           <h2 className="font-display font-bold text-foreground text-lg mb-4 flex items-center gap-2">
             <DollarSign className="w-5 h-5 text-primary" /> আমার অ্যাকাউন্ট
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
             <div className="bg-card rounded-xl border border-border p-5 text-center">
-              <p className="text-3xl font-bold text-success">৳{(totalEarned - totalWithdrawn).toLocaleString()}</p>
+              <p className="text-2xl md:text-3xl font-bold text-success">৳{availableBalance.toLocaleString()}</p>
               <p className="text-sm text-muted-foreground mt-1">বর্তমান ব্যালেন্স</p>
-              <p className="text-xs text-muted-foreground mt-2">কমিশন স্বয়ংক্রিয়ভাবে যোগ হয়</p>
+              <p className="text-xs text-muted-foreground mt-2">কমিশন + এডমিন ক্রেডিট</p>
             </div>
             <div className="bg-card rounded-xl border border-border p-5 text-center">
-              <p className="text-3xl font-bold text-primary">৳{totalEarned.toLocaleString()}</p>
-              <p className="text-sm text-muted-foreground mt-1">মোট আয় (কমিশন)</p>
+              <p className="text-2xl md:text-3xl font-bold text-primary">৳{totalCommission.toLocaleString()}</p>
+              <p className="text-sm text-muted-foreground mt-1">কমিশন আয়</p>
             </div>
             <div className="bg-card rounded-xl border border-border p-5 text-center">
-              <p className="text-3xl font-bold text-foreground">৳{totalWithdrawn.toLocaleString()}</p>
+              <p className="text-2xl md:text-3xl font-bold text-accent">৳{totalCredits.toLocaleString()}</p>
+              <p className="text-sm text-muted-foreground mt-1">এডমিন থেকে যোগকৃত</p>
+            </div>
+            <div className="bg-card rounded-xl border border-border p-5 text-center">
+              <p className="text-2xl md:text-3xl font-bold text-foreground">৳{totalWithdrawn.toLocaleString()}</p>
               <p className="text-sm text-muted-foreground mt-1">মোট উত্তোলিত</p>
             </div>
           </div>
           <div className="bg-card/80 rounded-lg p-3 text-xs text-muted-foreground flex items-start gap-2">
             <TrendingUp className="w-4 h-4 text-success flex-shrink-0 mt-0.5" />
-            <span>প্রতিটি অর্ডার ডেলিভারি হওয়ার পর আপনার কমিশনের টাকা স্বয়ংক্রিয়ভাবে আপনার অ্যাকাউন্টে যোগ হয়ে যাবে। আপনি যেকোনো সময় বিকাশ, নগদ বা ব্যাংকে উত্তোলন করতে পারবেন।</span>
+            <span>প্রতিটি অর্ডার ডেলিভারি হওয়ার পর কমিশন এবং এডমিন কর্তৃক যোগকৃত টাকা স্বয়ংক্রিয়ভাবে যোগ হবে। যেকোনো সময় বিকাশ, নগদ বা ব্যাংকে উত্তোলন করতে পারবেন।</span>
           </div>
         </div>
 
