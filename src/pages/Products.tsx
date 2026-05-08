@@ -180,6 +180,13 @@ export default function Products() {
                   />
                 ))}
               </div>
+              {visibleCount < filteredProducts.length && (
+                <div ref={sentinelRef} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mt-3">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <ProductSkeleton key={i} />
+                  ))}
+                </div>
+              )}
             </>
           )}
         </div>
