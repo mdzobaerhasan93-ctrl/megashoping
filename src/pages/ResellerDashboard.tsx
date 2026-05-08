@@ -123,16 +123,18 @@ export default function ResellerDashboard() {
     const refCode = user.id.slice(0, 8);
     
     (async () => {
-      const [{ data: c }, { data: w }, { data: orders }] = await Promise.all([
+      const [{ data: c }, { data: w }, { data: cr }, { data: orders }] = await Promise.all([
         supabase.from("reseller_commissions").select("*").eq("reseller_id", user.id).order("created_at", { ascending: false }),
         supabase.from("reseller_withdrawals").select("*").eq("reseller_id", user.id).order("requested_at", { ascending: false }),
+        supabase.from("reseller_credits").select("*").eq("reseller_id", user.id).order("created_at", { ascending: false }),
         supabase.from("orders").select("id").eq("referral_code", refCode),
       ]);
-      
-      if (c) { 
-        setCommissions(c); 
-        setTotalEarned(c.reduce((s: number, x: any) => s + Number(x.commission_amount), 0)); 
-      }
+
+      const commissionTotal = c ? c.reduce((s: number, x: any) => s + Number(x.commission_amount), 0) : 0;
+      const creditTotal = cr ? cr.reduce((s: number, x: any) => s + Number(x.amount), 0) : 0;
+      if (c) setCommissions(c);
+      if (cr) setCredits(cr);
+      setTotalEarned(commissionTotal + creditTotal);
       if (w) setWithdrawals(w);
       
       // Fetch top selling products through referrals
