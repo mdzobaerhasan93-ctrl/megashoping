@@ -311,9 +311,15 @@ function ProductsTab() {
       if (error) toast.error(error.message);
       else { toast.success("Product updated"); resetForm(); }
     } else {
-      const { error } = await supabase.from("products").insert(payload);
+      const copies = Math.min(5, Math.max(1, Number(form.copies) || 1));
+      const ts = Date.now().toString(36);
+      const rows = Array.from({ length: copies }, (_, i) => ({
+        ...payload,
+        slug: copies > 1 ? `${slug}-${ts}-${i + 1}` : slug,
+      }));
+      const { error } = await supabase.from("products").insert(rows);
       if (error) toast.error(error.message);
-      else { toast.success("Product created"); resetForm(); }
+      else { toast.success(copies > 1 ? `${copies} copies created!` : "Product created"); resetForm(); }
     }
   };
 
