@@ -485,6 +485,17 @@ function ProductsTab() {
               </label>
             </div>
           </div>
+          {!editing && (
+            <div>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">কয়টি কপি যোগ করবেন? (একই প্রোডাক্ট)</label>
+              <select value={form.copies} onChange={(e) => setForm({ ...form, copies: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>{n} কপি{n > 1 ? " (auto duplicate)" : ""}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <button onClick={handleSave} className="px-5 py-2 rounded-lg bg-primary text-primary-foreground font-medium text-sm">
             {editing ? "Update" : "Create"}
           </button>
