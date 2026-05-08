@@ -241,7 +241,7 @@ function ProductsTab() {
   const ITEMS_PER_PAGE = 20;
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
-  const [form, setForm] = useState({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "", sizes: "" });
+  const [form, setForm] = useState({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "", sizes: "", copies: "1" });
   const [imageFiles, setImageFiles] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [search, setSearch] = useState("");
