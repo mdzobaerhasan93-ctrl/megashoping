@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import ProductCard from "@/components/product/ProductCard";
 import { categories } from "@/data/categories";
