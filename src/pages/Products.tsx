@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
+import { List, type RowComponentProps } from "react-window";
 import ProductCard from "@/components/product/ProductCard";
 import { categories } from "@/data/categories";
 import { useAllProducts } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
 import BackButton from "@/components/ui/BackButton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import type { Product } from "@/types";
 
 function ProductSkeleton() {
   return (
@@ -14,6 +16,42 @@ function ProductSkeleton() {
       <div className="h-3 bg-muted rounded w-3/4" />
       <div className="h-3 bg-muted rounded w-1/2" />
       <div className="h-4 bg-muted rounded w-1/3" />
+    </div>
+  );
+}
+
+const GAP = 12; // matches Tailwind gap-3
+
+function getColumnsForWidth(w: number) {
+  if (w >= 1024) return 4; // lg
+  if (w >= 640) return 3; // sm
+  return 2;
+}
+
+type RowProps = {
+  items: Product[];
+  columns: number;
+  cellWidth: number;
+  isWishlisted: (id: string) => boolean;
+  onToggleWishlist: (id: string) => void;
+};
+
+function ProductRow({ index, style, items, columns, cellWidth, isWishlisted, onToggleWishlist }: RowComponentProps<RowProps>) {
+  const start = index * columns;
+  const rowItems = items.slice(start, start + columns);
+  return (
+    <div style={style} className="flex" >
+      <div className="flex gap-3 px-0" style={{ paddingBottom: GAP }}>
+        {rowItems.map((p) => (
+          <div key={p.id} style={{ width: cellWidth }}>
+            <ProductCard
+              product={p}
+              isWishlisted={isWishlisted(p.id)}
+              onToggleWishlist={() => onToggleWishlist(p.id)}
+            />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
