@@ -269,7 +269,7 @@ function ProductsTab() {
   }, [fetchProducts]);
 
   const resetForm = () => {
-    setForm({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "", sizes: "" });
+    setForm({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "", sizes: "", copies: "1" });
     setImageFiles([]);
     setEditing(null);
     setShowForm(false);
