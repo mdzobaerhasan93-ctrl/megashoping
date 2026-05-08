@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
+import { List, type RowComponentProps } from "react-window";
 import ProductCard from "@/components/product/ProductCard";
 import { categories } from "@/data/categories";
 import { useAllProducts } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
 import BackButton from "@/components/ui/BackButton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import type { Product } from "@/types";
 
 function ProductSkeleton() {
   return (
@@ -14,6 +16,42 @@ function ProductSkeleton() {
       <div className="h-3 bg-muted rounded w-3/4" />
       <div className="h-3 bg-muted rounded w-1/2" />
       <div className="h-4 bg-muted rounded w-1/3" />
+    </div>
+  );
+}
+
+const GAP = 12; // matches Tailwind gap-3
+
+function getColumnsForWidth(w: number) {
+  if (w >= 1024) return 4; // lg
+  if (w >= 640) return 3; // sm
+  return 2;
+}
+
+type RowProps = {
+  items: Product[];
+  columns: number;
+  cellWidth: number;
+  isWishlisted: (id: string) => boolean;
+  onToggleWishlist: (id: string) => void;
+};
+
+function ProductRow({ index, style, items, columns, cellWidth, isWishlisted, onToggleWishlist }: RowComponentProps<RowProps>) {
+  const start = index * columns;
+  const rowItems = items.slice(start, start + columns);
+  return (
+    <div style={style} className="flex" >
+      <div className="flex gap-3 px-0" style={{ paddingBottom: GAP }}>
+        {rowItems.map((p) => (
+          <div key={p.id} style={{ width: cellWidth }}>
+            <ProductCard
+              product={p}
+              isWishlisted={isWishlisted(p.id)}
+              onToggleWishlist={() => onToggleWishlist(p.id)}
+            />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -43,37 +81,26 @@ export default function Products() {
     return result;
   }, [products, search, category]);
 
-  // Incremental rendering: render in chunks to keep UI snappy even with many products
-  const CHUNK = 24;
-  const [visibleCount, setVisibleCount] = useState(CHUNK);
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  // Track grid container width for responsive virtualization
+  const gridWrapperRef = useRef<HTMLDivElement | null>(null);
+  const [gridWidth, setGridWidth] = useState(0);
 
-  // Reset visible count whenever filters change
   useEffect(() => {
-    setVisibleCount(CHUNK);
-  }, [search, category, filteredProducts.length]);
+    if (!gridWrapperRef.current) return;
+    const el = gridWrapperRef.current;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width ?? 0;
+      setGridWidth(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [loading, filteredProducts.length]);
 
-  // IntersectionObserver-based progressive reveal
-  useEffect(() => {
-    if (!sentinelRef.current) return;
-    if (visibleCount >= filteredProducts.length) return;
-    const el = sentinelRef.current;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          // Use rAF so reveal happens off the main paint
-          requestAnimationFrame(() =>
-            setVisibleCount((c) => Math.min(c + CHUNK, filteredProducts.length))
-          );
-        }
-      },
-      { rootMargin: "600px 0px" }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [visibleCount, filteredProducts.length]);
-
-  const paginatedProducts = filteredProducts.slice(0, visibleCount);
+  const columns = gridWidth > 0 ? getColumnsForWidth(gridWidth) : 2;
+  const cellWidth = gridWidth > 0 ? (gridWidth - GAP * (columns - 1)) / columns : 0;
+  // Card aspect: square image + ~110px text/price block + 16px padding
+  const rowHeight = cellWidth > 0 ? Math.round(cellWidth + 110) + GAP : 320;
+  const rowCount = Math.ceil(filteredProducts.length / columns);
 
   const title = search
     ? `Search: "${search}"`
@@ -169,25 +196,25 @@ export default function Products() {
               <Link to="/products" className="text-primary hover:underline mt-2 inline-block">View all products</Link>
             </div>
           ) : (
-            <>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                {paginatedProducts.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    isWishlisted={wishlist.isInWishlist(product.id)}
-                    onToggleWishlist={() => wishlist.toggleWishlist(product.id)}
-                  />
-                ))}
-              </div>
-              {visibleCount < filteredProducts.length && (
-                <div ref={sentinelRef} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mt-3">
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <ProductSkeleton key={i} />
-                  ))}
-                </div>
+            <div ref={gridWrapperRef}>
+              {cellWidth > 0 && (
+                <List
+                  rowComponent={ProductRow}
+                  rowCount={rowCount}
+                  rowHeight={rowHeight}
+                  defaultHeight={Math.min(rowCount * rowHeight, 900)}
+                  overscanCount={2}
+                  rowProps={{
+                    items: filteredProducts,
+                    columns,
+                    cellWidth,
+                    isWishlisted: (id: string) => wishlist.isInWishlist(id),
+                    onToggleWishlist: (id: string) => wishlist.toggleWishlist(id),
+                  }}
+                  style={{ height: Math.min(rowCount * rowHeight, 900), width: "100%" }}
+                />
               )}
-            </>
+            </div>
           )}
         </div>
       </div>
