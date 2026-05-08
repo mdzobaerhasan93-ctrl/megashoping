@@ -364,6 +364,7 @@ function ProductsTab() {
       discount_price: p.discount_price ? String(p.discount_price) : "",
       stock: String(p.stock), category: p.category, description: p.description || "",
       sizes: (p.sizes || []).join(", "),
+      copies: "1",
     });
     setImageFiles(p.images || []);
     setEditing(p);
