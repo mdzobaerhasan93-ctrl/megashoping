@@ -984,11 +984,29 @@ function BannersTab() {
 }
 
 /* ── Resellers ── */
+type ResellerSummary = {
+  reseller_id: string;
+  shop_name: string | null;
+  full_name: string | null;
+  total_sales: number;
+  total_orders: number;
+  total_commission: number;
+  total_credits: number;
+  total_paid: number;
+  balance: number;
+};
+
 function ResellersTab() {
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
+  const [credits, setCredits] = useState<any[]>([]);
+  const [summaries, setSummaries] = useState<ResellerSummary[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeSubTab, setActiveSubTab] = useState<"registrations" | "withdrawals">("registrations");
+  const [activeSubTab, setActiveSubTab] = useState<"registrations" | "withdrawals" | "credits" | "sales">("sales");
+  const { user } = useAuth();
+
+  // Add-credit form
+  const [creditForm, setCreditForm] = useState({ reseller_id: "", amount: "", note: "" });
 
   const fetchRegistrations = useCallback(async () => {
     const { data } = await supabase.from("reseller_registrations").select("*").order("created_at", { ascending: false });
@@ -1000,34 +1018,112 @@ function ResellersTab() {
     if (data) setWithdrawals(data);
   }, []);
 
-  useEffect(() => { 
-    Promise.all([fetchRegistrations(), fetchWithdrawals()]).then(() => setLoading(false));
-  }, [fetchRegistrations, fetchWithdrawals]);
+  const fetchCredits = useCallback(async () => {
+    const { data } = await supabase.from("reseller_credits").select("*").order("created_at", { ascending: false });
+    if (data) setCredits(data);
+  }, []);
 
-  // Realtime for reseller registrations & withdrawals
+  const fetchSummaries = useCallback(async () => {
+    // Get all reseller user_ids
+    const { data: roleRows } = await supabase.from("user_roles").select("user_id").eq("role", "reseller" as any);
+    const resellerIds = (roleRows || []).map((r: any) => r.user_id);
+    if (resellerIds.length === 0) { setSummaries([]); return; }
+
+    const [{ data: profiles }, { data: comms }, { data: creds }, { data: wds }] = await Promise.all([
+      supabase.from("profiles").select("user_id, shop_name, full_name").in("user_id", resellerIds),
+      supabase.from("reseller_commissions").select("reseller_id, commission_amount, order_id"),
+      supabase.from("reseller_credits").select("reseller_id, amount"),
+      supabase.from("reseller_withdrawals").select("reseller_id, amount, status"),
+    ]);
+
+    // Map referral_code -> reseller_id (first 8 chars convention)
+    const refMap = new Map<string, string>();
+    resellerIds.forEach((id) => refMap.set(id.slice(0, 8), id));
+
+    const { data: orders } = await supabase
+      .from("orders")
+      .select("id, total, referral_code")
+      .in("referral_code", Array.from(refMap.keys()));
+
+    const salesByReseller = new Map<string, { sales: number; orders: number }>();
+    (orders || []).forEach((o: any) => {
+      const rid = refMap.get(o.referral_code);
+      if (!rid) return;
+      const cur = salesByReseller.get(rid) || { sales: 0, orders: 0 };
+      cur.sales += Number(o.total);
+      cur.orders += 1;
+      salesByReseller.set(rid, cur);
+    });
+
+    const profileMap = new Map<string, any>();
+    (profiles || []).forEach((p: any) => profileMap.set(p.user_id, p));
+
+    const commByReseller = new Map<string, number>();
+    (comms || []).forEach((c: any) => commByReseller.set(c.reseller_id, (commByReseller.get(c.reseller_id) || 0) + Number(c.commission_amount)));
+
+    const creditsByReseller = new Map<string, number>();
+    (creds || []).forEach((c: any) => creditsByReseller.set(c.reseller_id, (creditsByReseller.get(c.reseller_id) || 0) + Number(c.amount)));
+
+    const paidByReseller = new Map<string, number>();
+    const pendingByReseller = new Map<string, number>();
+    (wds || []).forEach((w: any) => {
+      if (w.status === "paid") paidByReseller.set(w.reseller_id, (paidByReseller.get(w.reseller_id) || 0) + Number(w.amount));
+      if (w.status === "pending") pendingByReseller.set(w.reseller_id, (pendingByReseller.get(w.reseller_id) || 0) + Number(w.amount));
+    });
+
+    const list: ResellerSummary[] = resellerIds.map((id) => {
+      const sale = salesByReseller.get(id) || { sales: 0, orders: 0 };
+      const profile = profileMap.get(id);
+      const commission = commByReseller.get(id) || 0;
+      const cr = creditsByReseller.get(id) || 0;
+      const paid = paidByReseller.get(id) || 0;
+      const pending = pendingByReseller.get(id) || 0;
+      return {
+        reseller_id: id,
+        shop_name: profile?.shop_name || null,
+        full_name: profile?.full_name || null,
+        total_sales: sale.sales,
+        total_orders: sale.orders,
+        total_commission: commission,
+        total_credits: cr,
+        total_paid: paid,
+        balance: commission + cr - paid - pending,
+      };
+    }).sort((a, b) => b.total_sales - a.total_sales);
+
+    setSummaries(list);
+  }, []);
+
+  useEffect(() => {
+    Promise.all([fetchRegistrations(), fetchWithdrawals(), fetchCredits(), fetchSummaries()]).then(() => setLoading(false));
+  }, [fetchRegistrations, fetchWithdrawals, fetchCredits, fetchSummaries]);
+
+  // Realtime
   useEffect(() => {
     const channel = supabase
       .channel('admin-resellers')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'reseller_registrations' }, (payload) => {
-        if (payload.eventType === 'INSERT') {
-          toast.info("🆕 নতুন রিসেলার রেজিস্ট্রেশন এসেছে!");
-        }
+        if (payload.eventType === 'INSERT') toast.info("🆕 নতুন রিসেলার রেজিস্ট্রেশন এসেছে!");
         fetchRegistrations();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'reseller_withdrawals' }, (payload) => {
-        if (payload.eventType === 'INSERT') {
-          toast.info("💰 নতুন উইথড্র রিকুয়েস্ট এসেছে!");
-        }
+        if (payload.eventType === 'INSERT') toast.info("💰 নতুন উইথড্র রিকুয়েস্ট এসেছে!");
         fetchWithdrawals();
+        fetchSummaries();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reseller_credits' }, () => {
+        fetchCredits();
+        fetchSummaries();
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [fetchRegistrations, fetchWithdrawals]);
+  }, [fetchRegistrations, fetchWithdrawals, fetchCredits, fetchSummaries]);
 
   const handleApprove = async (reg: any) => {
     await supabase.from("reseller_registrations").update({ status: "approved" }).eq("id", reg.id);
     await supabase.from("user_roles").insert({ user_id: reg.user_id, role: "reseller" as any });
     toast.success("Approved");
+    fetchSummaries();
   };
 
   const handleReject = async (id: string) => {
@@ -1042,6 +1138,28 @@ function ResellersTab() {
     toast.success(`Withdrawal ${status}`);
   };
 
+  const handleAddCredit = async () => {
+    const amount = Number(creditForm.amount);
+    if (!creditForm.reseller_id) return toast.error("Select a reseller");
+    if (!amount || isNaN(amount)) return toast.error("Enter a valid amount");
+    const { error } = await supabase.from("reseller_credits").insert({
+      reseller_id: creditForm.reseller_id,
+      amount,
+      note: creditForm.note || null,
+      created_by: user?.id || null,
+    });
+    if (error) return toast.error(error.message);
+    toast.success(`৳${amount} added to reseller`);
+    setCreditForm({ reseller_id: "", amount: "", note: "" });
+  };
+
+  const handleDeleteCredit = async (id: string) => {
+    if (!confirm("Remove this credit entry?")) return;
+    const { error } = await supabase.from("reseller_credits").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Credit removed");
+  };
+
   const statusColors: Record<string, string> = {
     pending: "bg-warning/10 text-warning",
     approved: "bg-success/10 text-success",
@@ -1049,20 +1167,142 @@ function ResellersTab() {
     paid: "bg-primary/10 text-primary",
   };
 
+  const labelFor = (id: string) => {
+    const s = summaries.find((x) => x.reseller_id === id);
+    return s?.shop_name || s?.full_name || `${id.slice(0, 8)}...`;
+  };
+
   if (loading) return <ListSkeleton count={4} />;
 
   return (
     <div>
       <div className="flex gap-2 mb-4 flex-wrap">
-        <button onClick={() => setActiveSubTab("registrations")}
-          className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors ${activeSubTab === "registrations" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
-          Registrations ({registrations.length})
+        <button onClick={() => setActiveSubTab("sales")}
+          className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors ${activeSubTab === "sales" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
+          Sales ({summaries.length})
+        </button>
+        <button onClick={() => setActiveSubTab("credits")}
+          className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors ${activeSubTab === "credits" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
+          Add Money ({credits.length})
         </button>
         <button onClick={() => setActiveSubTab("withdrawals")}
           className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors ${activeSubTab === "withdrawals" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
           Withdrawals ({withdrawals.length})
         </button>
+        <button onClick={() => setActiveSubTab("registrations")}
+          className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors ${activeSubTab === "registrations" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
+          Registrations ({registrations.length})
+        </button>
       </div>
+
+      {activeSubTab === "sales" && (
+        <div className="bg-card border border-border rounded-lg overflow-x-auto">
+          <table className="w-full text-sm min-w-[700px]">
+            <thead>
+              <tr className="border-b border-border bg-muted/50">
+                <th className="text-left p-3 font-medium text-muted-foreground">Reseller</th>
+                <th className="text-right p-3 font-medium text-muted-foreground">Orders</th>
+                <th className="text-right p-3 font-medium text-muted-foreground">Total Sales</th>
+                <th className="text-right p-3 font-medium text-muted-foreground">Commission</th>
+                <th className="text-right p-3 font-medium text-muted-foreground">Credits</th>
+                <th className="text-right p-3 font-medium text-muted-foreground">Paid</th>
+                <th className="text-right p-3 font-medium text-muted-foreground">Balance</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summaries.map((s) => (
+                <tr key={s.reseller_id} className="border-b border-border last:border-0">
+                  <td className="p-3">
+                    <p className="font-medium text-foreground">{s.shop_name || s.full_name || "—"}</p>
+                    <p className="text-xs font-mono text-muted-foreground">{s.reseller_id.slice(0, 8)}</p>
+                  </td>
+                  <td className="p-3 text-right">{s.total_orders}</td>
+                  <td className="p-3 text-right font-medium text-foreground">৳{s.total_sales.toLocaleString()}</td>
+                  <td className="p-3 text-right text-primary">৳{s.total_commission.toLocaleString()}</td>
+                  <td className="p-3 text-right text-accent">৳{s.total_credits.toLocaleString()}</td>
+                  <td className="p-3 text-right text-muted-foreground">৳{s.total_paid.toLocaleString()}</td>
+                  <td className="p-3 text-right font-bold text-success">৳{s.balance.toLocaleString()}</td>
+                </tr>
+              ))}
+              {summaries.length === 0 && (
+                <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">No resellers yet</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {activeSubTab === "credits" && (
+        <div className="space-y-4">
+          <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+            <h3 className="font-bold text-foreground text-sm flex items-center gap-2">
+              <Plus className="w-4 h-4 text-primary" /> রিসেলারের অ্যাকাউন্টে টাকা যোগ করুন
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <select value={creditForm.reseller_id}
+                onChange={(e) => setCreditForm({ ...creditForm, reseller_id: e.target.value })}
+                className="px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                <option value="">Select reseller</option>
+                {summaries.map((s) => (
+                  <option key={s.reseller_id} value={s.reseller_id}>
+                    {s.shop_name || s.full_name || s.reseller_id.slice(0, 8)} (Bal: ৳{s.balance})
+                  </option>
+                ))}
+              </select>
+              <input type="number" placeholder="Amount (৳) — negative = deduct" value={creditForm.amount}
+                onChange={(e) => setCreditForm({ ...creditForm, amount: e.target.value })}
+                className="px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+              <input placeholder="Note (optional)" value={creditForm.note}
+                onChange={(e) => setCreditForm({ ...creditForm, note: e.target.value })}
+                className="px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+            </div>
+            <button onClick={handleAddCredit} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium">
+              Add to Account
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            {credits.map((c) => (
+              <div key={c.id} className="bg-card border border-border rounded-lg p-3 flex items-center gap-3">
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-foreground">{labelFor(c.reseller_id)}</p>
+                  <p className="text-xs text-muted-foreground">{c.note || "No note"} • {new Date(c.created_at).toLocaleString()}</p>
+                </div>
+                <span className={`text-sm font-bold ${Number(c.amount) >= 0 ? "text-success" : "text-destructive"}`}>
+                  {Number(c.amount) >= 0 ? "+" : ""}৳{Number(c.amount).toLocaleString()}
+                </span>
+                <button onClick={() => handleDeleteCredit(c.id)} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20">
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+            {credits.length === 0 && <p className="text-center text-muted-foreground py-8">No credit entries yet</p>}
+          </div>
+        </div>
+      )}
+
+      {activeSubTab === "withdrawals" && (
+        <div className="space-y-2">
+          {withdrawals.map((w) => (
+            <div key={w.id} className="bg-card border border-border rounded-lg p-3 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              <div className="flex-1">
+                <p className="text-sm font-medium text-foreground">{labelFor(w.reseller_id)}</p>
+                <p className="text-xs font-mono text-muted-foreground">{w.reseller_id.slice(0, 8)}</p>
+                <p className="text-sm font-medium text-foreground mt-1">৳{w.amount} • {w.payment_method}</p>
+                {w.payment_details && <p className="text-xs text-muted-foreground">{w.payment_details}</p>}
+                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[w.status]}`}>{w.status}</span>
+              </div>
+              {w.status === "pending" && (
+                <div className="flex gap-1">
+                  <button onClick={() => handleWithdrawalStatus(w.id, "paid")} className="p-1.5 rounded bg-success/10 text-success hover:bg-success/20"><Check className="w-4 h-4" /></button>
+                  <button onClick={() => handleWithdrawalStatus(w.id, "rejected")} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20"><XCircle className="w-4 h-4" /></button>
+                </div>
+              )}
+            </div>
+          ))}
+          {withdrawals.length === 0 && <p className="text-center text-muted-foreground py-8">No withdrawals</p>}
+        </div>
+      )}
 
       {activeSubTab === "registrations" && (
         <div className="space-y-2">
@@ -1082,27 +1322,6 @@ function ResellersTab() {
             </div>
           ))}
           {registrations.length === 0 && <p className="text-center text-muted-foreground py-8">No registrations</p>}
-        </div>
-      )}
-
-      {activeSubTab === "withdrawals" && (
-        <div className="space-y-2">
-          {withdrawals.map((w) => (
-            <div key={w.id} className="bg-card border border-border rounded-lg p-3 flex flex-col sm:flex-row items-start sm:items-center gap-3">
-              <div className="flex-1">
-                <p className="text-xs font-mono text-foreground">{w.reseller_id.slice(0, 8)}...</p>
-                <p className="text-sm font-medium text-foreground">৳{w.amount} • {w.payment_method}</p>
-                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[w.status]}`}>{w.status}</span>
-              </div>
-              {w.status === "pending" && (
-                <div className="flex gap-1">
-                  <button onClick={() => handleWithdrawalStatus(w.id, "paid")} className="p-1.5 rounded bg-success/10 text-success hover:bg-success/20"><Check className="w-4 h-4" /></button>
-                  <button onClick={() => handleWithdrawalStatus(w.id, "rejected")} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20"><XCircle className="w-4 h-4" /></button>
-                </div>
-              )}
-            </div>
-          ))}
-          {withdrawals.length === 0 && <p className="text-center text-muted-foreground py-8">No withdrawals</p>}
         </div>
       )}
     </div>

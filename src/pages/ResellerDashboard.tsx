@@ -42,6 +42,7 @@ export default function ResellerDashboard() {
   const navigate = useNavigate();
   const { user, isReseller, loading, rolesLoaded, signOut } = useAuth();
   const [commissions, setCommissions] = useState<any[]>([]);
+  const [credits, setCredits] = useState<any[]>([]);
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
   const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
   const [salesDetails, setSalesDetails] = useState<SalesDetail[]>([]);
@@ -122,16 +123,18 @@ export default function ResellerDashboard() {
     const refCode = user.id.slice(0, 8);
     
     (async () => {
-      const [{ data: c }, { data: w }, { data: orders }] = await Promise.all([
+      const [{ data: c }, { data: w }, { data: cr }, { data: orders }] = await Promise.all([
         supabase.from("reseller_commissions").select("*").eq("reseller_id", user.id).order("created_at", { ascending: false }),
         supabase.from("reseller_withdrawals").select("*").eq("reseller_id", user.id).order("requested_at", { ascending: false }),
+        supabase.from("reseller_credits").select("*").eq("reseller_id", user.id).order("created_at", { ascending: false }),
         supabase.from("orders").select("id").eq("referral_code", refCode),
       ]);
-      
-      if (c) { 
-        setCommissions(c); 
-        setTotalEarned(c.reduce((s: number, x: any) => s + Number(x.commission_amount), 0)); 
-      }
+
+      const commissionTotal = c ? c.reduce((s: number, x: any) => s + Number(x.commission_amount), 0) : 0;
+      const creditTotal = cr ? cr.reduce((s: number, x: any) => s + Number(x.amount), 0) : 0;
+      if (c) setCommissions(c);
+      if (cr) setCredits(cr);
+      setTotalEarned(commissionTotal + creditTotal);
       if (w) setWithdrawals(w);
       
       // Fetch top selling products through referrals
@@ -206,9 +209,16 @@ export default function ResellerDashboard() {
     toast.success("Referral link copied!");
   };
 
+  const totalWithdrawnPaid = withdrawals.filter((w) => w.status === "paid").reduce((s: number, w: any) => s + Number(w.amount), 0);
+  const totalWithdrawnPending = withdrawals.filter((w) => w.status === "pending").reduce((s: number, w: any) => s + Number(w.amount), 0);
+  const availableBalance = totalEarned - totalWithdrawnPaid - totalWithdrawnPending;
+  const totalCredits = credits.reduce((s: number, x: any) => s + Number(x.amount), 0);
+  const totalCommission = commissions.reduce((s: number, x: any) => s + Number(x.commission_amount), 0);
+
   const handleWithdraw = async () => {
     const amount = Number(withdrawForm.amount);
     if (!amount || amount <= 0) { toast.error("Enter a valid amount"); return; }
+    if (amount > availableBalance) { toast.error(`Insufficient balance. Available: ৳${availableBalance}`); return; }
     const { error } = await supabase.from("reseller_withdrawals").insert({
       reseller_id: user!.id,
       amount,
@@ -225,7 +235,7 @@ export default function ResellerDashboard() {
     }
   };
 
-  const totalWithdrawn = withdrawals.filter((w) => w.status === "paid").reduce((s: number, w: any) => s + Number(w.amount), 0);
+  const totalWithdrawn = totalWithdrawnPaid;
 
   return (
     <div className="min-h-screen bg-background">
@@ -310,24 +320,28 @@ export default function ResellerDashboard() {
           <h2 className="font-display font-bold text-foreground text-lg mb-4 flex items-center gap-2">
             <DollarSign className="w-5 h-5 text-primary" /> আমার অ্যাকাউন্ট
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
             <div className="bg-card rounded-xl border border-border p-5 text-center">
-              <p className="text-3xl font-bold text-success">৳{(totalEarned - totalWithdrawn).toLocaleString()}</p>
+              <p className="text-2xl md:text-3xl font-bold text-success">৳{availableBalance.toLocaleString()}</p>
               <p className="text-sm text-muted-foreground mt-1">বর্তমান ব্যালেন্স</p>
-              <p className="text-xs text-muted-foreground mt-2">কমিশন স্বয়ংক্রিয়ভাবে যোগ হয়</p>
+              <p className="text-xs text-muted-foreground mt-2">কমিশন + এডমিন ক্রেডিট</p>
             </div>
             <div className="bg-card rounded-xl border border-border p-5 text-center">
-              <p className="text-3xl font-bold text-primary">৳{totalEarned.toLocaleString()}</p>
-              <p className="text-sm text-muted-foreground mt-1">মোট আয় (কমিশন)</p>
+              <p className="text-2xl md:text-3xl font-bold text-primary">৳{totalCommission.toLocaleString()}</p>
+              <p className="text-sm text-muted-foreground mt-1">কমিশন আয়</p>
             </div>
             <div className="bg-card rounded-xl border border-border p-5 text-center">
-              <p className="text-3xl font-bold text-foreground">৳{totalWithdrawn.toLocaleString()}</p>
+              <p className="text-2xl md:text-3xl font-bold text-accent">৳{totalCredits.toLocaleString()}</p>
+              <p className="text-sm text-muted-foreground mt-1">এডমিন থেকে যোগকৃত</p>
+            </div>
+            <div className="bg-card rounded-xl border border-border p-5 text-center">
+              <p className="text-2xl md:text-3xl font-bold text-foreground">৳{totalWithdrawn.toLocaleString()}</p>
               <p className="text-sm text-muted-foreground mt-1">মোট উত্তোলিত</p>
             </div>
           </div>
           <div className="bg-card/80 rounded-lg p-3 text-xs text-muted-foreground flex items-start gap-2">
             <TrendingUp className="w-4 h-4 text-success flex-shrink-0 mt-0.5" />
-            <span>প্রতিটি অর্ডার ডেলিভারি হওয়ার পর আপনার কমিশনের টাকা স্বয়ংক্রিয়ভাবে আপনার অ্যাকাউন্টে যোগ হয়ে যাবে। আপনি যেকোনো সময় বিকাশ, নগদ বা ব্যাংকে উত্তোলন করতে পারবেন।</span>
+            <span>প্রতিটি অর্ডার ডেলিভারি হওয়ার পর কমিশন এবং এডমিন কর্তৃক যোগকৃত টাকা স্বয়ংক্রিয়ভাবে যোগ হবে। যেকোনো সময় বিকাশ, নগদ বা ব্যাংকে উত্তোলন করতে পারবেন।</span>
           </div>
         </div>
 

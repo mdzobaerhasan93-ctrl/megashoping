@@ -307,6 +307,33 @@ export type Database = {
           },
         ]
       }
+      reseller_credits: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string | null
+          reseller_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          reseller_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          reseller_id?: string
+        }
+        Relationships: []
+      }
       reseller_registrations: {
         Row: {
           admin_notes: string | null
