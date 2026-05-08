@@ -81,37 +81,26 @@ export default function Products() {
     return result;
   }, [products, search, category]);
 
-  // Incremental rendering: render in chunks to keep UI snappy even with many products
-  const CHUNK = 24;
-  const [visibleCount, setVisibleCount] = useState(CHUNK);
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  // Track grid container width for responsive virtualization
+  const gridWrapperRef = useRef<HTMLDivElement | null>(null);
+  const [gridWidth, setGridWidth] = useState(0);
 
-  // Reset visible count whenever filters change
   useEffect(() => {
-    setVisibleCount(CHUNK);
-  }, [search, category, filteredProducts.length]);
+    if (!gridWrapperRef.current) return;
+    const el = gridWrapperRef.current;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width ?? 0;
+      setGridWidth(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [loading, filteredProducts.length]);
 
-  // IntersectionObserver-based progressive reveal
-  useEffect(() => {
-    if (!sentinelRef.current) return;
-    if (visibleCount >= filteredProducts.length) return;
-    const el = sentinelRef.current;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          // Use rAF so reveal happens off the main paint
-          requestAnimationFrame(() =>
-            setVisibleCount((c) => Math.min(c + CHUNK, filteredProducts.length))
-          );
-        }
-      },
-      { rootMargin: "600px 0px" }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [visibleCount, filteredProducts.length]);
-
-  const paginatedProducts = filteredProducts.slice(0, visibleCount);
+  const columns = gridWidth > 0 ? getColumnsForWidth(gridWidth) : 2;
+  const cellWidth = gridWidth > 0 ? (gridWidth - GAP * (columns - 1)) / columns : 0;
+  // Card aspect: square image + ~110px text/price block + 16px padding
+  const rowHeight = cellWidth > 0 ? Math.round(cellWidth + 110) + GAP : 320;
+  const rowCount = Math.ceil(filteredProducts.length / columns);
 
   const title = search
     ? `Search: "${search}"`
