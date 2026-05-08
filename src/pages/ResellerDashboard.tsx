@@ -209,9 +209,16 @@ export default function ResellerDashboard() {
     toast.success("Referral link copied!");
   };
 
+  const totalWithdrawnPaid = withdrawals.filter((w) => w.status === "paid").reduce((s: number, w: any) => s + Number(w.amount), 0);
+  const totalWithdrawnPending = withdrawals.filter((w) => w.status === "pending").reduce((s: number, w: any) => s + Number(w.amount), 0);
+  const availableBalance = totalEarned - totalWithdrawnPaid - totalWithdrawnPending;
+  const totalCredits = credits.reduce((s: number, x: any) => s + Number(x.amount), 0);
+  const totalCommission = commissions.reduce((s: number, x: any) => s + Number(x.commission_amount), 0);
+
   const handleWithdraw = async () => {
     const amount = Number(withdrawForm.amount);
     if (!amount || amount <= 0) { toast.error("Enter a valid amount"); return; }
+    if (amount > availableBalance) { toast.error(`Insufficient balance. Available: ৳${availableBalance}`); return; }
     const { error } = await supabase.from("reseller_withdrawals").insert({
       reseller_id: user!.id,
       amount,
@@ -228,7 +235,7 @@ export default function ResellerDashboard() {
     }
   };
 
-  const totalWithdrawn = withdrawals.filter((w) => w.status === "paid").reduce((s: number, w: any) => s + Number(w.amount), 0);
+  const totalWithdrawn = totalWithdrawnPaid;
 
   return (
     <div className="min-h-screen bg-background">
