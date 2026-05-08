@@ -196,25 +196,25 @@ export default function Products() {
               <Link to="/products" className="text-primary hover:underline mt-2 inline-block">View all products</Link>
             </div>
           ) : (
-            <>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                {paginatedProducts.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    isWishlisted={wishlist.isInWishlist(product.id)}
-                    onToggleWishlist={() => wishlist.toggleWishlist(product.id)}
-                  />
-                ))}
-              </div>
-              {visibleCount < filteredProducts.length && (
-                <div ref={sentinelRef} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mt-3">
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <ProductSkeleton key={i} />
-                  ))}
-                </div>
+            <div ref={gridWrapperRef}>
+              {cellWidth > 0 && (
+                <List
+                  rowComponent={ProductRow}
+                  rowCount={rowCount}
+                  rowHeight={rowHeight}
+                  defaultHeight={Math.min(rowCount * rowHeight, 900)}
+                  overscanCount={2}
+                  rowProps={{
+                    items: filteredProducts,
+                    columns,
+                    cellWidth,
+                    isWishlisted: (id: string) => wishlist.isInWishlist(id),
+                    onToggleWishlist: (id: string) => wishlist.toggleWishlist(id),
+                  }}
+                  style={{ height: Math.min(rowCount * rowHeight, 900), width: "100%" }}
+                />
               )}
-            </>
+            </div>
           )}
         </div>
       </div>
