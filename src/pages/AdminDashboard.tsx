@@ -241,7 +241,7 @@ function ProductsTab() {
   const ITEMS_PER_PAGE = 20;
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<any>(null);
-  const [form, setForm] = useState({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "", sizes: "" });
+  const [form, setForm] = useState({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "", sizes: "", copies: "1" });
   const [imageFiles, setImageFiles] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [search, setSearch] = useState("");
@@ -269,7 +269,7 @@ function ProductsTab() {
   }, [fetchProducts]);
 
   const resetForm = () => {
-    setForm({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "", sizes: "" });
+    setForm({ name: "", slug: "", price: "", discount_price: "", stock: "", category: "", description: "", sizes: "", copies: "1" });
     setImageFiles([]);
     setEditing(null);
     setShowForm(false);
@@ -311,9 +311,15 @@ function ProductsTab() {
       if (error) toast.error(error.message);
       else { toast.success("Product updated"); resetForm(); }
     } else {
-      const { error } = await supabase.from("products").insert(payload);
+      const copies = Math.min(5, Math.max(1, Number(form.copies) || 1));
+      const ts = Date.now().toString(36);
+      const rows = Array.from({ length: copies }, (_, i) => ({
+        ...payload,
+        slug: copies > 1 ? `${slug}-${ts}-${i + 1}` : slug,
+      }));
+      const { error } = await supabase.from("products").insert(rows);
       if (error) toast.error(error.message);
-      else { toast.success("Product created"); resetForm(); }
+      else { toast.success(copies > 1 ? `${copies} copies created!` : "Product created"); resetForm(); }
     }
   };
 
@@ -364,6 +370,7 @@ function ProductsTab() {
       discount_price: p.discount_price ? String(p.discount_price) : "",
       stock: String(p.stock), category: p.category, description: p.description || "",
       sizes: (p.sizes || []).join(", "),
+      copies: "1",
     });
     setImageFiles(p.images || []);
     setEditing(p);
@@ -478,6 +485,17 @@ function ProductsTab() {
               </label>
             </div>
           </div>
+          {!editing && (
+            <div>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">কয়টি কপি যোগ করবেন? (একই প্রোডাক্ট)</label>
+              <select value={form.copies} onChange={(e) => setForm({ ...form, copies: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>{n} কপি{n > 1 ? " (auto duplicate)" : ""}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <button onClick={handleSave} className="px-5 py-2 rounded-lg bg-primary text-primary-foreground font-medium text-sm">
             {editing ? "Update" : "Create"}
           </button>

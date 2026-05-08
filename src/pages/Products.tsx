@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import ProductCard from "@/components/product/ProductCard";
 import { categories } from "@/data/categories";
@@ -43,7 +43,37 @@ export default function Products() {
     return result;
   }, [products, search, category]);
 
-  const paginatedProducts = filteredProducts;
+  // Incremental rendering: render in chunks to keep UI snappy even with many products
+  const CHUNK = 24;
+  const [visibleCount, setVisibleCount] = useState(CHUNK);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  // Reset visible count whenever filters change
+  useEffect(() => {
+    setVisibleCount(CHUNK);
+  }, [search, category, filteredProducts.length]);
+
+  // IntersectionObserver-based progressive reveal
+  useEffect(() => {
+    if (!sentinelRef.current) return;
+    if (visibleCount >= filteredProducts.length) return;
+    const el = sentinelRef.current;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          // Use rAF so reveal happens off the main paint
+          requestAnimationFrame(() =>
+            setVisibleCount((c) => Math.min(c + CHUNK, filteredProducts.length))
+          );
+        }
+      },
+      { rootMargin: "600px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [visibleCount, filteredProducts.length]);
+
+  const paginatedProducts = filteredProducts.slice(0, visibleCount);
 
   const title = search
     ? `Search: "${search}"`
@@ -150,6 +180,13 @@ export default function Products() {
                   />
                 ))}
               </div>
+              {visibleCount < filteredProducts.length && (
+                <div ref={sentinelRef} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mt-3">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <ProductSkeleton key={i} />
+                  ))}
+                </div>
+              )}
             </>
           )}
         </div>
