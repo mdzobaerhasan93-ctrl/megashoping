@@ -1314,12 +1314,12 @@ function ResellersTab() {
             placeholder="Search by reseller name or ID..."
             className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm"
           />
-          <div className="flex gap-2 flex-wrap">
+          <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 sm:flex-wrap sm:overflow-visible">
             {(["all", "pending", "approved", "paid", "rejected"] as const).map((f) => {
               const count = f === "all" ? withdrawals.length : withdrawals.filter((w) => w.status === f).length;
               return (
                 <button key={f} onClick={() => { setWithdrawalFilter(f); setWithdrawalLimit(20); }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors ${withdrawalFilter === f ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
+                  className={`shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium capitalize transition-colors ${withdrawalFilter === f ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
                   {f} ({count})
                 </button>
               );
