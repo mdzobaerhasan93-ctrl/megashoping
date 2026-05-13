@@ -1105,8 +1105,8 @@ function ResellersTab() {
   }, []);
 
   useEffect(() => {
-    Promise.all([fetchRegistrations(), fetchWithdrawals(), fetchCredits(), fetchSummaries()]).then(() => setLoading(false));
-  }, [fetchRegistrations, fetchWithdrawals, fetchCredits, fetchSummaries]);
+    Promise.all([fetchRegistrations(), fetchWithdrawals(), fetchCredits(), fetchSummaries(), fetchAuditLogs()]).then(() => setLoading(false));
+  }, [fetchRegistrations, fetchWithdrawals, fetchCredits, fetchSummaries, fetchAuditLogs]);
 
   // Realtime
   useEffect(() => {
