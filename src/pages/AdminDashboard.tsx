@@ -1133,10 +1133,24 @@ function ResellersTab() {
   };
 
   const handleWithdrawalStatus = async (id: string, status: string) => {
+    const w = withdrawals.find((x) => x.id === id);
+    if (!w) return;
+    const note = window.prompt(`Optional note for ${status}:`, "") || null;
     const update: any = { status };
     if (status === "paid") update.processed_at = new Date().toISOString();
-    await supabase.from("reseller_withdrawals").update(update).eq("id", id);
+    const { error } = await supabase.from("reseller_withdrawals").update(update).eq("id", id);
+    if (error) return toast.error(error.message);
+    const adminName = user?.user_metadata?.full_name || user?.email || "admin";
+    await supabase.from("withdrawal_audit_logs" as any).insert({
+      withdrawal_id: id,
+      reseller_id: w.reseller_id,
+      action: status,
+      note,
+      admin_id: user?.id,
+      admin_name: adminName,
+    });
     toast.success(`Withdrawal ${status}`);
+    fetchAuditLogs();
   };
 
   const handleAddCredit = async () => {
