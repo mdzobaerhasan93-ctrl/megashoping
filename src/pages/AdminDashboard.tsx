@@ -1004,6 +1004,10 @@ function ResellersTab() {
   const [loading, setLoading] = useState(true);
   const [activeSubTab, setActiveSubTab] = useState<"registrations" | "withdrawals" | "credits" | "sales">("sales");
   const [withdrawalFilter, setWithdrawalFilter] = useState<"all" | "pending" | "approved" | "paid" | "rejected">("all");
+  const [withdrawalSearch, setWithdrawalSearch] = useState("");
+  const [withdrawalLimit, setWithdrawalLimit] = useState(20);
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [expandedAudit, setExpandedAudit] = useState<string | null>(null);
   const { user } = useAuth();
 
   // Add-credit form
@@ -1017,6 +1021,11 @@ function ResellersTab() {
   const fetchWithdrawals = useCallback(async () => {
     const { data } = await supabase.from("reseller_withdrawals").select("*").order("requested_at", { ascending: false });
     if (data) setWithdrawals(data);
+  }, []);
+
+  const fetchAuditLogs = useCallback(async () => {
+    const { data } = await (supabase.from("withdrawal_audit_logs" as any).select("*").order("created_at", { ascending: false }) as any);
+    if (data) setAuditLogs(data);
   }, []);
 
   const fetchCredits = useCallback(async () => {
@@ -1096,8 +1105,8 @@ function ResellersTab() {
   }, []);
 
   useEffect(() => {
-    Promise.all([fetchRegistrations(), fetchWithdrawals(), fetchCredits(), fetchSummaries()]).then(() => setLoading(false));
-  }, [fetchRegistrations, fetchWithdrawals, fetchCredits, fetchSummaries]);
+    Promise.all([fetchRegistrations(), fetchWithdrawals(), fetchCredits(), fetchSummaries(), fetchAuditLogs()]).then(() => setLoading(false));
+  }, [fetchRegistrations, fetchWithdrawals, fetchCredits, fetchSummaries, fetchAuditLogs]);
 
   // Realtime
   useEffect(() => {
@@ -1133,10 +1142,24 @@ function ResellersTab() {
   };
 
   const handleWithdrawalStatus = async (id: string, status: string) => {
+    const w = withdrawals.find((x) => x.id === id);
+    if (!w) return;
+    const note = window.prompt(`Optional note for ${status}:`, "") || null;
     const update: any = { status };
     if (status === "paid") update.processed_at = new Date().toISOString();
-    await supabase.from("reseller_withdrawals").update(update).eq("id", id);
+    const { error } = await supabase.from("reseller_withdrawals").update(update).eq("id", id);
+    if (error) return toast.error(error.message);
+    const adminName = user?.user_metadata?.full_name || user?.email || "admin";
+    await supabase.from("withdrawal_audit_logs" as any).insert({
+      withdrawal_id: id,
+      reseller_id: w.reseller_id,
+      action: status,
+      note,
+      admin_id: user?.id,
+      admin_name: adminName,
+    });
     toast.success(`Withdrawal ${status}`);
+    fetchAuditLogs();
   };
 
   const handleAddCredit = async () => {
@@ -1284,11 +1307,18 @@ function ResellersTab() {
 
       {activeSubTab === "withdrawals" && (
         <div className="space-y-4">
+          <input
+            type="text"
+            value={withdrawalSearch}
+            onChange={(e) => { setWithdrawalSearch(e.target.value); setWithdrawalLimit(20); }}
+            placeholder="Search by reseller name or ID..."
+            className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm"
+          />
           <div className="flex gap-2 flex-wrap">
             {(["all", "pending", "approved", "paid", "rejected"] as const).map((f) => {
               const count = f === "all" ? withdrawals.length : withdrawals.filter((w) => w.status === f).length;
               return (
-                <button key={f} onClick={() => setWithdrawalFilter(f)}
+                <button key={f} onClick={() => { setWithdrawalFilter(f); setWithdrawalLimit(20); }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors ${withdrawalFilter === f ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
                   {f} ({count})
                 </button>
@@ -1297,55 +1327,94 @@ function ResellersTab() {
           </div>
 
           {(() => {
-            const filtered = withdrawals.filter((w) => withdrawalFilter === "all" || w.status === withdrawalFilter);
+            const q = withdrawalSearch.trim().toLowerCase();
+            const filtered = withdrawals.filter((w) => {
+              if (withdrawalFilter !== "all" && w.status !== withdrawalFilter) return false;
+              if (!q) return true;
+              const label = labelFor(w.reseller_id).toLowerCase();
+              return label.includes(q) || w.reseller_id.toLowerCase().includes(q);
+            });
             if (filtered.length === 0) return <p className="text-center text-muted-foreground py-8">No withdrawals</p>;
+            const visible = filtered.slice(0, withdrawalLimit);
             const groups = new Map<string, any[]>();
-            filtered.forEach((w) => {
+            visible.forEach((w) => {
               const arr = groups.get(w.reseller_id) || [];
               arr.push(w);
               groups.set(w.reseller_id, arr);
             });
-            return Array.from(groups.entries()).map(([rid, items]) => {
-              const totalReq = items.reduce((s, x) => s + Number(x.amount || 0), 0);
-              return (
-                <div key={rid} className="bg-card border border-border rounded-lg overflow-hidden">
-                  <div className="bg-muted/50 px-3 py-2 flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">{labelFor(rid)}</p>
-                      <p className="text-xs font-mono text-muted-foreground">{rid.slice(0, 8)}</p>
-                    </div>
-                    <p className="text-sm font-semibold text-primary">৳{totalReq.toFixed(2)} • {items.length} req</p>
-                  </div>
-                  <div className="divide-y divide-border">
-                    {items.map((w) => (
-                      <div key={w.id} className="p-3 flex flex-col sm:flex-row sm:items-center gap-3">
-                        <div className="flex-1">
-                          <p className="text-sm font-medium text-foreground">৳{w.amount} • {w.payment_method || "—"}</p>
-                          {w.payment_details && <p className="text-xs text-muted-foreground">{w.payment_details}</p>}
-                          <p className="text-xs text-muted-foreground mt-0.5">Requested: {new Date(w.requested_at).toLocaleString()}</p>
-                          {w.processed_at && <p className="text-xs text-muted-foreground">Processed: {new Date(w.processed_at).toLocaleString()}</p>}
-                          <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[w.status]}`}>{w.status}</span>
+            return (
+              <>
+                {Array.from(groups.entries()).map(([rid, items]) => {
+                  const totalReq = items.reduce((s, x) => s + Number(x.amount || 0), 0);
+                  return (
+                    <div key={rid} className="bg-card border border-border rounded-lg overflow-hidden">
+                      <div className="bg-muted/50 px-3 py-2 flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-semibold text-foreground">{labelFor(rid)}</p>
+                          <p className="text-xs font-mono text-muted-foreground">{rid.slice(0, 8)}</p>
                         </div>
-                        <div className="flex gap-1 flex-wrap">
-                          {w.status === "pending" && (
-                            <>
-                              <button onClick={() => handleWithdrawalStatus(w.id, "approved")} className="px-2 py-1 rounded text-xs bg-success/10 text-success hover:bg-success/20 flex items-center gap-1"><Check className="w-3 h-3" />Approve</button>
-                              <button onClick={() => handleWithdrawalStatus(w.id, "rejected")} className="px-2 py-1 rounded text-xs bg-destructive/10 text-destructive hover:bg-destructive/20 flex items-center gap-1"><XCircle className="w-3 h-3" />Deny</button>
-                            </>
-                          )}
-                          {w.status === "approved" && (
-                            <>
-                              <button onClick={() => handleWithdrawalStatus(w.id, "paid")} className="px-2 py-1 rounded text-xs bg-primary/10 text-primary hover:bg-primary/20 flex items-center gap-1"><Check className="w-3 h-3" />Mark Paid</button>
-                              <button onClick={() => handleWithdrawalStatus(w.id, "rejected")} className="px-2 py-1 rounded text-xs bg-destructive/10 text-destructive hover:bg-destructive/20 flex items-center gap-1"><XCircle className="w-3 h-3" />Deny</button>
-                            </>
-                          )}
-                        </div>
+                        <p className="text-sm font-semibold text-primary">৳{totalReq.toFixed(2)} • {items.length} req</p>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            });
+                      <div className="divide-y divide-border">
+                        {items.map((w) => {
+                          const logs = auditLogs.filter((l) => l.withdrawal_id === w.id);
+                          const expanded = expandedAudit === w.id;
+                          return (
+                            <div key={w.id} className="p-3">
+                              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                                <div className="flex-1">
+                                  <p className="text-sm font-medium text-foreground">৳{w.amount} • {w.payment_method || "—"}</p>
+                                  {w.payment_details && <p className="text-xs text-muted-foreground">{w.payment_details}</p>}
+                                  <p className="text-xs text-muted-foreground mt-0.5">Requested: {new Date(w.requested_at).toLocaleString()}</p>
+                                  {w.processed_at && <p className="text-xs text-muted-foreground">Processed: {new Date(w.processed_at).toLocaleString()}</p>}
+                                  <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[w.status]}`}>{w.status}</span>
+                                </div>
+                                <div className="flex gap-1 flex-wrap">
+                                  {w.status === "pending" && (
+                                    <>
+                                      <button onClick={() => handleWithdrawalStatus(w.id, "approved")} className="px-2 py-1 rounded text-xs bg-success/10 text-success hover:bg-success/20 flex items-center gap-1"><Check className="w-3 h-3" />Approve</button>
+                                      <button onClick={() => handleWithdrawalStatus(w.id, "rejected")} className="px-2 py-1 rounded text-xs bg-destructive/10 text-destructive hover:bg-destructive/20 flex items-center gap-1"><XCircle className="w-3 h-3" />Deny</button>
+                                    </>
+                                  )}
+                                  {w.status === "approved" && (
+                                    <>
+                                      <button onClick={() => handleWithdrawalStatus(w.id, "paid")} className="px-2 py-1 rounded text-xs bg-primary/10 text-primary hover:bg-primary/20 flex items-center gap-1"><Check className="w-3 h-3" />Mark Paid</button>
+                                      <button onClick={() => handleWithdrawalStatus(w.id, "rejected")} className="px-2 py-1 rounded text-xs bg-destructive/10 text-destructive hover:bg-destructive/20 flex items-center gap-1"><XCircle className="w-3 h-3" />Deny</button>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                              {logs.length > 0 && (
+                                <div className="mt-2">
+                                  <button onClick={() => setExpandedAudit(expanded ? null : w.id)} className="text-xs text-primary hover:underline">
+                                    {expanded ? "Hide" : "Show"} audit log ({logs.length})
+                                  </button>
+                                  {expanded && (
+                                    <ul className="mt-2 space-y-1 border-l-2 border-border pl-3">
+                                      {logs.map((l) => (
+                                        <li key={l.id} className="text-xs text-muted-foreground">
+                                          <span className="font-semibold text-foreground capitalize">{l.action}</span> by {l.admin_name || l.admin_id?.slice(0, 8)} • {new Date(l.created_at).toLocaleString()}
+                                          {l.note && <p className="italic">"{l.note}"</p>}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+                {filtered.length > withdrawalLimit && (
+                  <button onClick={() => setWithdrawalLimit((n) => n + 20)} className="w-full py-2 rounded-lg bg-muted text-muted-foreground hover:text-foreground text-sm font-medium">
+                    Load more ({filtered.length - withdrawalLimit} remaining)
+                  </button>
+                )}
+              </>
+            );
           })()}
         </div>
       )}

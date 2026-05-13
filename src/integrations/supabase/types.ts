@@ -479,6 +479,39 @@ export type Database = {
           },
         ]
       }
+      withdrawal_audit_logs: {
+        Row: {
+          action: string
+          admin_id: string
+          admin_name: string | null
+          created_at: string
+          id: string
+          note: string | null
+          reseller_id: string
+          withdrawal_id: string
+        }
+        Insert: {
+          action: string
+          admin_id: string
+          admin_name?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          reseller_id: string
+          withdrawal_id: string
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          admin_name?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          reseller_id?: string
+          withdrawal_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       reseller_shops: {
