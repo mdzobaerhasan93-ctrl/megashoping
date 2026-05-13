@@ -1282,25 +1282,70 @@ function ResellersTab() {
       )}
 
       {activeSubTab === "withdrawals" && (
-        <div className="space-y-2">
-          {withdrawals.map((w) => (
-            <div key={w.id} className="bg-card border border-border rounded-lg p-3 flex flex-col sm:flex-row items-start sm:items-center gap-3">
-              <div className="flex-1">
-                <p className="text-sm font-medium text-foreground">{labelFor(w.reseller_id)}</p>
-                <p className="text-xs font-mono text-muted-foreground">{w.reseller_id.slice(0, 8)}</p>
-                <p className="text-sm font-medium text-foreground mt-1">৳{w.amount} • {w.payment_method}</p>
-                {w.payment_details && <p className="text-xs text-muted-foreground">{w.payment_details}</p>}
-                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[w.status]}`}>{w.status}</span>
-              </div>
-              {w.status === "pending" && (
-                <div className="flex gap-1">
-                  <button onClick={() => handleWithdrawalStatus(w.id, "paid")} className="p-1.5 rounded bg-success/10 text-success hover:bg-success/20"><Check className="w-4 h-4" /></button>
-                  <button onClick={() => handleWithdrawalStatus(w.id, "rejected")} className="p-1.5 rounded bg-destructive/10 text-destructive hover:bg-destructive/20"><XCircle className="w-4 h-4" /></button>
+        <div className="space-y-4">
+          <div className="flex gap-2 flex-wrap">
+            {(["all", "pending", "approved", "paid", "rejected"] as const).map((f) => {
+              const count = f === "all" ? withdrawals.length : withdrawals.filter((w) => w.status === f).length;
+              return (
+                <button key={f} onClick={() => setWithdrawalFilter(f)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors ${withdrawalFilter === f ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
+                  {f} ({count})
+                </button>
+              );
+            })}
+          </div>
+
+          {(() => {
+            const filtered = withdrawals.filter((w) => withdrawalFilter === "all" || w.status === withdrawalFilter);
+            if (filtered.length === 0) return <p className="text-center text-muted-foreground py-8">No withdrawals</p>;
+            const groups = new Map<string, any[]>();
+            filtered.forEach((w) => {
+              const arr = groups.get(w.reseller_id) || [];
+              arr.push(w);
+              groups.set(w.reseller_id, arr);
+            });
+            return Array.from(groups.entries()).map(([rid, items]) => {
+              const totalReq = items.reduce((s, x) => s + Number(x.amount || 0), 0);
+              return (
+                <div key={rid} className="bg-card border border-border rounded-lg overflow-hidden">
+                  <div className="bg-muted/50 px-3 py-2 flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">{labelFor(rid)}</p>
+                      <p className="text-xs font-mono text-muted-foreground">{rid.slice(0, 8)}</p>
+                    </div>
+                    <p className="text-sm font-semibold text-primary">৳{totalReq.toFixed(2)} • {items.length} req</p>
+                  </div>
+                  <div className="divide-y divide-border">
+                    {items.map((w) => (
+                      <div key={w.id} className="p-3 flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-foreground">৳{w.amount} • {w.payment_method || "—"}</p>
+                          {w.payment_details && <p className="text-xs text-muted-foreground">{w.payment_details}</p>}
+                          <p className="text-xs text-muted-foreground mt-0.5">Requested: {new Date(w.requested_at).toLocaleString()}</p>
+                          {w.processed_at && <p className="text-xs text-muted-foreground">Processed: {new Date(w.processed_at).toLocaleString()}</p>}
+                          <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-medium ${statusColors[w.status]}`}>{w.status}</span>
+                        </div>
+                        <div className="flex gap-1 flex-wrap">
+                          {w.status === "pending" && (
+                            <>
+                              <button onClick={() => handleWithdrawalStatus(w.id, "approved")} className="px-2 py-1 rounded text-xs bg-success/10 text-success hover:bg-success/20 flex items-center gap-1"><Check className="w-3 h-3" />Approve</button>
+                              <button onClick={() => handleWithdrawalStatus(w.id, "rejected")} className="px-2 py-1 rounded text-xs bg-destructive/10 text-destructive hover:bg-destructive/20 flex items-center gap-1"><XCircle className="w-3 h-3" />Deny</button>
+                            </>
+                          )}
+                          {w.status === "approved" && (
+                            <>
+                              <button onClick={() => handleWithdrawalStatus(w.id, "paid")} className="px-2 py-1 rounded text-xs bg-primary/10 text-primary hover:bg-primary/20 flex items-center gap-1"><Check className="w-3 h-3" />Mark Paid</button>
+                              <button onClick={() => handleWithdrawalStatus(w.id, "rejected")} className="px-2 py-1 rounded text-xs bg-destructive/10 text-destructive hover:bg-destructive/20 flex items-center gap-1"><XCircle className="w-3 h-3" />Deny</button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              )}
-            </div>
-          ))}
-          {withdrawals.length === 0 && <p className="text-center text-muted-foreground py-8">No withdrawals</p>}
+              );
+            });
+          })()}
         </div>
       )}
 
