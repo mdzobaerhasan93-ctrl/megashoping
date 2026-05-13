@@ -1003,6 +1003,7 @@ function ResellersTab() {
   const [summaries, setSummaries] = useState<ResellerSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeSubTab, setActiveSubTab] = useState<"registrations" | "withdrawals" | "credits" | "sales">("sales");
+  const [withdrawalFilter, setWithdrawalFilter] = useState<"all" | "pending" | "approved" | "paid" | "rejected">("all");
   const { user } = useAuth();
 
   // Add-credit form
