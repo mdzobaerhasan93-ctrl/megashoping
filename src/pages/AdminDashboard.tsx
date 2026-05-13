@@ -1023,7 +1023,10 @@ function ResellersTab() {
     if (data) setWithdrawals(data);
   }, []);
 
-  const fetchCredits = useCallback(async () => {
+  const fetchAuditLogs = useCallback(async () => {
+    const { data } = await (supabase.from("withdrawal_audit_logs" as any).select("*").order("created_at", { ascending: false }) as any);
+    if (data) setAuditLogs(data);
+  }, []);
     const { data } = await supabase.from("reseller_credits").select("*").order("created_at", { ascending: false });
     if (data) setCredits(data);
   }, []);
