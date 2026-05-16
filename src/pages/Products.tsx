@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { List, type RowComponentProps } from "react-window";
+import { Search, X, PackageSearch } from "lucide-react";
 import ProductCard from "@/components/product/ProductCard";
 import { categories } from "@/data/categories";
 import { useAllProducts } from "@/hooks/useProducts";
@@ -57,16 +58,43 @@ function ProductRow({ index, style, items, columns, cellWidth, isWishlisted, onT
 }
 
 export default function Products() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.get("search") || "";
   const category = searchParams.get("category") || "";
   const { products, loading } = useAllProducts();
   const wishlist = useWishlist();
 
+  // Local input mirrors URL; debounced into `debouncedSearch` for filtering
+  const [searchInput, setSearchInput] = useState(search);
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+  const [isTyping, setIsTyping] = useState(false);
+
+  // Sync when URL changes externally (e.g. nav from header)
+  useEffect(() => {
+    setSearchInput(search);
+    setDebouncedSearch(search);
+  }, [search]);
+
+  // Debounce input -> debouncedSearch + URL sync
+  useEffect(() => {
+    if (searchInput === debouncedSearch) return;
+    setIsTyping(true);
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchInput);
+      const next = new URLSearchParams(searchParams);
+      if (searchInput.trim()) next.set("search", searchInput.trim());
+      else next.delete("search");
+      setSearchParams(next, { replace: true });
+      setIsTyping(false);
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchInput]);
+
   const filteredProducts = useMemo(() => {
     let result = products;
-    if (search) {
-      const q = search.toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
+    if (q) {
       result = result.filter(
         (p) =>
           p.name.toLowerCase().includes(q) ||
@@ -79,7 +107,7 @@ export default function Products() {
       result = result.filter((p) => p.category === category);
     }
     return result;
-  }, [products, search, category]);
+  }, [products, debouncedSearch, category]);
 
   // Track grid container width for responsive virtualization
   const gridWrapperRef = useRef<HTMLDivElement | null>(null);
@@ -176,24 +204,65 @@ export default function Products() {
           </div>
         </aside>
 
-        <div className="flex-1">
-          <div className="flex items-center justify-between mb-4">
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
             <h1 className="text-xl sm:text-2xl font-display font-bold text-foreground">{title}</h1>
-            <span className="text-sm text-muted-foreground">
-              {loading ? "" : `${filteredProducts.length} products`}
+            <span className="text-xs sm:text-sm text-muted-foreground">
+              {loading ? "Loading..." : isTyping ? "Searching..." : `${filteredProducts.length} products`}
             </span>
           </div>
 
-          {loading ? (
+          {/* In-page search (especially handy on mobile) */}
+          <div className="relative mb-4">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+            <input
+              type="search"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              placeholder="Search products in this list..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="w-full pl-9 pr-9 py-2.5 text-sm rounded-lg border-2 border-primary/20 bg-background text-foreground focus:outline-none focus:border-primary transition-colors"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={() => setSearchInput("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded hover:bg-muted text-muted-foreground"
+                aria-label="Clear search"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {loading || (isTyping && filteredProducts.length === 0) ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
               {Array.from({ length: 8 }).map((_, i) => (
                 <ProductSkeleton key={i} />
               ))}
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="text-center py-16">
-              <p className="text-lg text-muted-foreground">No products found.</p>
-              <Link to="/products" className="text-primary hover:underline mt-2 inline-block">View all products</Link>
+            <div className="text-center py-16 px-4 bg-card rounded-xl border border-border">
+              <PackageSearch className="w-12 h-12 mx-auto mb-3 text-muted-foreground/60" />
+              <p className="text-base sm:text-lg font-medium text-foreground">No products found</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {debouncedSearch ? `No matches for "${debouncedSearch}"` : "Try a different category or search."}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2 mt-4">
+                {debouncedSearch && (
+                  <button
+                    onClick={() => setSearchInput("")}
+                    className="px-4 py-2 text-sm rounded-lg border border-border hover:bg-muted transition-colors"
+                  >
+                    Clear search
+                  </button>
+                )}
+                <Link to="/products" className="px-4 py-2 text-sm rounded-lg bg-gradient-primary text-primary-foreground">
+                  View all products
+                </Link>
+              </div>
             </div>
           ) : (
             <div ref={gridWrapperRef}>
