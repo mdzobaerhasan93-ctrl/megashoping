@@ -92,7 +92,12 @@ export default function Products() {
   }, [searchInput]);
 
   const PAGE_SIZE = 24;
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const initialShow = (() => {
+    const raw = parseInt(searchParams.get("show") || "", 10);
+    return Number.isFinite(raw) && raw > 0 ? Math.min(raw, 5000) : PAGE_SIZE;
+  })();
+  const [visibleCount, setVisibleCount] = useState(initialShow);
+  const didInitRef = useRef(false);
 
   const filteredProducts = useMemo(() => {
     let result = products;
@@ -112,10 +117,28 @@ export default function Products() {
     return result;
   }, [products, debouncedSearch, category]);
 
-  // Reset paging when filters/search change
+  // Reset paging when filters/search change (skip first run so URL `show` is honored)
   useEffect(() => {
+    if (!didInitRef.current) {
+      didInitRef.current = true;
+      return;
+    }
     setVisibleCount(PAGE_SIZE);
   }, [debouncedSearch, category]);
+
+  // Persist visibleCount to URL (?show=) so back/refresh restores position
+  useEffect(() => {
+    const next = new URLSearchParams(searchParams);
+    if (visibleCount > PAGE_SIZE) {
+      next.set("show", String(visibleCount));
+    } else {
+      next.delete("show");
+    }
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleCount]);
 
   const visibleProducts = useMemo(
     () => filteredProducts.slice(0, visibleCount),
