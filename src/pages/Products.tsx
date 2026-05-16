@@ -159,7 +159,7 @@ export default function Products() {
   const cellWidth = gridWidth > 0 ? (gridWidth - GAP * (columns - 1)) / columns : 0;
   // Card aspect: square image + ~110px text/price block + 16px padding
   const rowHeight = cellWidth > 0 ? Math.round(cellWidth + 110) + GAP : 320;
-  const rowCount = Math.ceil(filteredProducts.length / columns);
+  const rowCount = Math.ceil(visibleProducts.length / columns);
 
   const title = search
     ? `Search: "${search}"`
