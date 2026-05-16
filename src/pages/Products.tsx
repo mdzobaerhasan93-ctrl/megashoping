@@ -91,6 +91,9 @@ export default function Products() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchInput]);
 
+  const PAGE_SIZE = 24;
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
   const filteredProducts = useMemo(() => {
     let result = products;
     const q = debouncedSearch.trim().toLowerCase();
