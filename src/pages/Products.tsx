@@ -26,7 +26,7 @@ const GAP = 12; // matches Tailwind gap-3
 function getColumnsForWidth(w: number) {
   if (w >= 1024) return 4; // lg
   if (w >= 640) return 3; // sm
-  return 2;
+  return 3; // mobile: 3 per row
 }
 
 type RowProps = {
