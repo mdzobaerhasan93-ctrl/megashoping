@@ -91,6 +91,9 @@ export default function Products() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchInput]);
 
+  const PAGE_SIZE = 24;
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
   const filteredProducts = useMemo(() => {
     let result = products;
     const q = debouncedSearch.trim().toLowerCase();
@@ -108,6 +111,34 @@ export default function Products() {
     }
     return result;
   }, [products, debouncedSearch, category]);
+
+  // Reset paging when filters/search change
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [debouncedSearch, category]);
+
+  const visibleProducts = useMemo(
+    () => filteredProducts.slice(0, visibleCount),
+    [filteredProducts, visibleCount]
+  );
+  const hasMore = visibleCount < filteredProducts.length;
+
+  // Infinite scroll sentinel
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!hasMore || !sentinelRef.current) return;
+    const el = sentinelRef.current;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((c) => Math.min(c + PAGE_SIZE, filteredProducts.length));
+        }
+      },
+      { rootMargin: "600px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, filteredProducts.length]);
 
   // Track grid container width for responsive virtualization
   const gridWrapperRef = useRef<HTMLDivElement | null>(null);
@@ -128,7 +159,7 @@ export default function Products() {
   const cellWidth = gridWidth > 0 ? (gridWidth - GAP * (columns - 1)) / columns : 0;
   // Card aspect: square image + ~110px text/price block + 16px padding
   const rowHeight = cellWidth > 0 ? Math.round(cellWidth + 110) + GAP : 320;
-  const rowCount = Math.ceil(filteredProducts.length / columns);
+  const rowCount = Math.ceil(visibleProducts.length / columns);
 
   const title = search
     ? `Search: "${search}"`
@@ -265,24 +296,47 @@ export default function Products() {
               </div>
             </div>
           ) : (
-            <div ref={gridWrapperRef}>
-              {cellWidth > 0 && (
-                <List
-                  rowComponent={ProductRow}
-                  rowCount={rowCount}
-                  rowHeight={rowHeight}
-                  defaultHeight={Math.min(rowCount * rowHeight, 900)}
-                  overscanCount={2}
-                  rowProps={{
-                    items: filteredProducts,
-                    columns,
-                    cellWidth,
-                    isWishlisted: (id: string) => wishlist.isInWishlist(id),
-                    onToggleWishlist: (id: string) => wishlist.toggleWishlist(id),
-                  }}
-                  style={{ height: Math.min(rowCount * rowHeight, 900), width: "100%" }}
-                />
-              )}
+            <div>
+              <div ref={gridWrapperRef}>
+                {cellWidth > 0 && (
+                  <List
+                    rowComponent={ProductRow}
+                    rowCount={rowCount}
+                    rowHeight={rowHeight}
+                    defaultHeight={Math.min(rowCount * rowHeight, 900)}
+                    overscanCount={2}
+                    rowProps={{
+                      items: visibleProducts,
+                      columns,
+                      cellWidth,
+                      isWishlisted: (id: string) => wishlist.isInWishlist(id),
+                      onToggleWishlist: (id: string) => wishlist.toggleWishlist(id),
+                    }}
+                    style={{ height: Math.min(rowCount * rowHeight, 900), width: "100%" }}
+                  />
+                )}
+              </div>
+
+              {hasMore ? (
+                <>
+                  <div ref={sentinelRef} aria-hidden className="h-1" />
+                  <div className="flex justify-center mt-4">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setVisibleCount((c) => Math.min(c + PAGE_SIZE, filteredProducts.length))
+                      }
+                      className="px-4 py-2 text-sm rounded-lg border border-border hover:bg-muted transition-colors"
+                    >
+                      Load more ({filteredProducts.length - visibleCount} left)
+                    </button>
+                  </div>
+                </>
+              ) : filteredProducts.length > PAGE_SIZE ? (
+                <div className="text-center text-xs text-muted-foreground mt-4">
+                  Showing all {filteredProducts.length} products
+                </div>
+              ) : null}
             </div>
           )}
         </div>
