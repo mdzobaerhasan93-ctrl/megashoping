@@ -58,16 +58,43 @@ function ProductRow({ index, style, items, columns, cellWidth, isWishlisted, onT
 }
 
 export default function Products() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.get("search") || "";
   const category = searchParams.get("category") || "";
   const { products, loading } = useAllProducts();
   const wishlist = useWishlist();
 
+  // Local input mirrors URL; debounced into `debouncedSearch` for filtering
+  const [searchInput, setSearchInput] = useState(search);
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+  const [isTyping, setIsTyping] = useState(false);
+
+  // Sync when URL changes externally (e.g. nav from header)
+  useEffect(() => {
+    setSearchInput(search);
+    setDebouncedSearch(search);
+  }, [search]);
+
+  // Debounce input -> debouncedSearch + URL sync
+  useEffect(() => {
+    if (searchInput === debouncedSearch) return;
+    setIsTyping(true);
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchInput);
+      const next = new URLSearchParams(searchParams);
+      if (searchInput.trim()) next.set("search", searchInput.trim());
+      else next.delete("search");
+      setSearchParams(next, { replace: true });
+      setIsTyping(false);
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchInput]);
+
   const filteredProducts = useMemo(() => {
     let result = products;
-    if (search) {
-      const q = search.toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
+    if (q) {
       result = result.filter(
         (p) =>
           p.name.toLowerCase().includes(q) ||
@@ -80,7 +107,7 @@ export default function Products() {
       result = result.filter((p) => p.category === category);
     }
     return result;
-  }, [products, search, category]);
+  }, [products, debouncedSearch, category]);
 
   // Track grid container width for responsive virtualization
   const gridWrapperRef = useRef<HTMLDivElement | null>(null);
