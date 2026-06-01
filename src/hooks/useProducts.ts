@@ -44,7 +44,8 @@ async function fetchAllProducts(): Promise<Product[]> {
   const { data } = await supabase
     .from("products")
     .select("*")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(5000);
   return (data || []).map(mapDbProduct);
 }
 
