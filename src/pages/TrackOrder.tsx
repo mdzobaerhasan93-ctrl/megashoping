@@ -109,26 +109,18 @@ export default function TrackOrder() {
     debounceRef.current = window.setTimeout(async () => {
       try {
         const isTid = isTrackingPattern(term);
-        const reqs: Promise<any>[] = [];
-        // Orders by tracking_id (ilike)
-        reqs.push(
-          supabase
-            .from("orders")
-            .select("tracking_id, full_name, total")
-            .ilike("tracking_id", `%${term}%`)
-            .limit(5),
-        );
-        // Products by name (only if not clearly a tracking id)
-        if (!isTid) {
-          reqs.push(
-            supabase
-              .from("products")
-              .select("name, slug")
-              .ilike("name", `%${term}%`)
-              .limit(5),
-          );
-        }
-        const results = await Promise.all(reqs);
+        const ordersP = supabase
+          .from("orders")
+          .select("tracking_id, full_name, total")
+          .ilike("tracking_id", `%${term}%`)
+          .limit(5);
+        const productsP = !isTid
+          ? supabase.from("products").select("name, slug").ilike("name", `%${term}%`).limit(5)
+          : null;
+        const results = await Promise.all([
+          Promise.resolve(ordersP),
+          productsP ? Promise.resolve(productsP) : Promise.resolve({ data: [] as any[] }),
+        ]);
         const out: Suggestion[] = [];
         const orderRows = results[0]?.data || [];
         orderRows.forEach((o: any) => {
