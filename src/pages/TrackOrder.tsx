@@ -12,10 +12,37 @@ const STATUS_STEPS = [
 ];
 
 export default function TrackOrder() {
+  const [searchParams] = useSearchParams();
   const [trackingId, setTrackingId] = useState("");
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const runSearch = async (idRaw: string) => {
+    const q = idRaw.trim().toUpperCase();
+    if (!q) return;
+    setLoading(true);
+    setError("");
+    setOrder(null);
+    const { data, error: err } = await supabase
+      .from("orders")
+      .select("*")
+      .eq("tracking_id", q)
+      .maybeSingle();
+    if (err) setError("Something went wrong. Please try again.");
+    else if (!data) setError("No order found with this tracking ID. Please check and try again.");
+    else setOrder(data);
+    setLoading(false);
+  };
+
+  // Auto-search when ?tid= present (e.g. from header search)
+  useEffect(() => {
+    const tid = searchParams.get("tid");
+    if (tid) {
+      setTrackingId(tid);
+      runSearch(tid);
+    }
+  }, [searchParams]);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
