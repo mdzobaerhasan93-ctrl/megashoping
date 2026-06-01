@@ -46,27 +46,7 @@ export default function TrackOrder() {
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    const q = trackingId.trim().toUpperCase();
-    if (!q) return;
-
-    setLoading(true);
-    setError("");
-    setOrder(null);
-
-    const { data, error: err } = await supabase
-      .from("orders")
-      .select("*")
-      .eq("tracking_id", q)
-      .maybeSingle();
-
-    if (err) {
-      setError("Something went wrong. Please try again.");
-    } else if (!data) {
-      setError("No order found with this tracking ID. Please check and try again.");
-    } else {
-      setOrder(data);
-    }
-    setLoading(false);
+    await runSearch(trackingId);
   };
 
   const currentStep = order ? STATUS_STEPS.findIndex((s) => s.key === order.order_status) : -1;
