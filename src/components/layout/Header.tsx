@@ -17,14 +17,21 @@ export default function Header() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    const q = searchQuery.trim().toLowerCase();
+    const raw = searchQuery.trim();
+    const q = raw.toLowerCase();
     if (q === "admin" && isAdmin) {
       navigate("/admin");
       setSearchQuery("");
       return;
     }
+    // Detect tracking ID (e.g. MMS-XXXXXXXX) and redirect to track order page
+    if (/^mms-[a-z0-9]{4,}$/i.test(raw)) {
+      navigate(`/track-order?tid=${encodeURIComponent(raw.toUpperCase())}`);
+      setSearchQuery("");
+      return;
+    }
     if (q) {
-      navigate(`/products?search=${encodeURIComponent(q)}`);
+      navigate(`/products?search=${encodeURIComponent(raw)}`);
       setSearchQuery("");
     }
   };
