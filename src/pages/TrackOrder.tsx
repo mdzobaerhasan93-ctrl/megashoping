@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Search, Package, Truck, CheckCircle, Clock, XCircle } from "lucide-react";
 import BackButton from "@/components/ui/BackButton";
@@ -11,34 +12,41 @@ const STATUS_STEPS = [
 ];
 
 export default function TrackOrder() {
+  const [searchParams] = useSearchParams();
   const [trackingId, setTrackingId] = useState("");
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = trackingId.trim().toUpperCase();
+  const runSearch = async (idRaw: string) => {
+    const q = idRaw.trim().toUpperCase();
     if (!q) return;
-
     setLoading(true);
     setError("");
     setOrder(null);
-
     const { data, error: err } = await supabase
       .from("orders")
       .select("*")
       .eq("tracking_id", q)
       .maybeSingle();
-
-    if (err) {
-      setError("Something went wrong. Please try again.");
-    } else if (!data) {
-      setError("No order found with this tracking ID. Please check and try again.");
-    } else {
-      setOrder(data);
-    }
+    if (err) setError("Something went wrong. Please try again.");
+    else if (!data) setError("No order found with this tracking ID. Please check and try again.");
+    else setOrder(data);
     setLoading(false);
+  };
+
+  // Auto-search when ?tid= present (e.g. from header search)
+  useEffect(() => {
+    const tid = searchParams.get("tid");
+    if (tid) {
+      setTrackingId(tid);
+      runSearch(tid);
+    }
+  }, [searchParams]);
+
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runSearch(trackingId);
   };
 
   const currentStep = order ? STATUS_STEPS.findIndex((s) => s.key === order.order_status) : -1;

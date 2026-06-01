@@ -95,8 +95,13 @@ export default function Checkout() {
       // Clear referral after successful order
       localStorage.removeItem("mms_ref");
 
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
       const orderItemsText = items
-        .map((i) => `• ${i.product.name}${i.selectedSize ? ` (${i.selectedSize})` : ''} x${i.quantity} = ৳${(i.product.discountPrice || i.product.price) * i.quantity}`)
+        .map((i) => {
+          const line = `• ${i.product.name}${i.selectedSize ? ` (${i.selectedSize})` : ''} x${i.quantity} = ৳${(i.product.discountPrice || i.product.price) * i.quantity}`;
+          const link = i.product.slug ? `\n  🔗 ${origin}/products/${i.product.slug}` : "";
+          return line + link;
+        })
         .join("\n");
 
       const message = `🛒 *New Order - Mega Multi Shop*\n\n` +
