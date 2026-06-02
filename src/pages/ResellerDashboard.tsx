@@ -240,6 +240,9 @@ export default function ResellerDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
+      <div className="container pt-4">
+        <BackButton />
+      </div>
       <header className="bg-gradient-primary text-primary-foreground">
         <div className="container flex items-center justify-between py-4">
           <div>
