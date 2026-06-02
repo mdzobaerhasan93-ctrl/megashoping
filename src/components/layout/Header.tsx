@@ -42,51 +42,8 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50">
-      {/* Top bar */}
-      <div className="bg-gradient-primary text-primary-foreground">
-        <div className="container flex items-center justify-between py-2 text-sm">
-          <span className="hidden sm:block">🚚 Free delivery on orders over ৳2000!</span>
-          <span className="sm:hidden text-xs">🚚 Free delivery over ৳2000!</span>
-          <div className="flex items-center gap-2 sm:gap-4">
-            {user ? (
-              <>
-                <Link to="/my-account" className="hover:underline text-primary-foreground text-xs sm:text-sm">
-                  My Account
-                </Link>
-                {isReseller && (
-                  <Link to="/reseller" className="hover:underline text-primary-foreground text-xs sm:text-sm">
-                    💰 Reseller
-                  </Link>
-                )}
-                {isAdmin && (
-                  <Link to="/admin" className="hover:underline text-primary-foreground text-xs sm:text-sm">
-                    🛡️ Admin
-                  </Link>
-                )}
-                <button
-                  onClick={handleLogout}
-                  className="hover:underline text-primary-foreground text-xs sm:text-sm"
-                >
-                  Logout
-                </button>
-              </>
-            ) : (
-              <>
-                <Link to="/login" className="hover:underline text-primary-foreground text-xs sm:text-sm">
-                  Login
-                </Link>
-                <Link to="/login?tab=signup" className="hover:underline text-primary-foreground text-xs sm:text-sm">
-                  Sign Up
-                </Link>
-                <Link to="/become-reseller" className="hover:underline text-primary-foreground text-xs sm:text-sm font-semibold">
-                  💰 Become a Reseller
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
+    <header className="sticky top-0 z-40">
+
 
       {/* Main header */}
       <div className="bg-card shadow-card">

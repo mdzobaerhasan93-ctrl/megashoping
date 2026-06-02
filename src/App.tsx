@@ -9,6 +9,9 @@ import { AuthProvider } from "@/context/AuthContext";
 
 const Header = lazy(() => import("@/components/layout/Header"));
 const Footer = lazy(() => import("@/components/layout/Footer"));
+const BottomNav = lazy(() => import("@/components/layout/BottomNav"));
+import SplashScreen from "@/components/layout/SplashScreen";
+
 const Index = lazy(() => import("./pages/Index"));
 const Products = lazy(() => import("./pages/Products"));
 const ProductDetail = lazy(() => import("./pages/ProductDetail"));
@@ -47,7 +50,9 @@ const App = () => (
           <CartProvider>
             <Toaster />
             <Sonner />
+            <SplashScreen />
             <Routes>
+
               <Route
                 path="/admin"
                 element={
@@ -70,7 +75,7 @@ const App = () => (
                   <Suspense fallback={<PageLoader fullScreen />}>
                     <>
                       <Header />
-                      <main className="min-h-[60vh]">
+                      <main className="min-h-[60vh] pb-20 lg:pb-0">
                         <Routes>
                           <Route path="/" element={<Index />} />
                           <Route path="/products" element={<Products />} />
@@ -89,7 +94,9 @@ const App = () => (
                         </Routes>
                       </main>
                       <Footer />
+                      <BottomNav />
                     </>
+
                   </Suspense>
                 }
               />
