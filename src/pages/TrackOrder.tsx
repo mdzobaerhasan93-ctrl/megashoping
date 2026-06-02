@@ -102,7 +102,7 @@ export default function TrackOrder() {
   useEffect(() => {
     if (debounceRef.current) window.clearTimeout(debounceRef.current);
     const term = query.trim();
-    if (term.length < 2) {
+    if (term.length < 3) {
       setSuggestions([]);
       return;
     }
