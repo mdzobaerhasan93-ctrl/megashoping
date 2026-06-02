@@ -11,6 +11,7 @@ import {
   Loader2, Star, MessageSquare
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import BackButton from "@/components/ui/BackButton";
 
 type Tab = "dashboard" | "products" | "orders" | "banners" | "resellers" | "notifications" | "reviews";
 
