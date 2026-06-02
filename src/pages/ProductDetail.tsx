@@ -9,6 +9,7 @@ import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import BackButton from "@/components/ui/BackButton";
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -91,6 +92,7 @@ export default function ProductDetail() {
 
   return (
     <div className="container py-6">
+      <BackButton />
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
         <Link to="/" className="hover:text-primary"><ChevronLeft className="w-4 h-4 inline" /> Home</Link>
         <span>/</span>

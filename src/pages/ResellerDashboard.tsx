@@ -4,6 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Link2, DollarSign, ArrowDownCircle, LogOut, Copy, TrendingUp, Package, Bell, ShoppingCart, BarChart3, Share2, Loader2 } from "lucide-react";
+import BackButton from "@/components/ui/BackButton";
 
 const ResellerCharts = lazy(() => import("@/components/reseller/ResellerCharts"));
 const ResellerProducts = lazy(() => import("@/components/reseller/ResellerProducts"));
@@ -239,6 +240,9 @@ export default function ResellerDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
+      <div className="container pt-4">
+        <BackButton />
+      </div>
       <header className="bg-gradient-primary text-primary-foreground">
         <div className="container flex items-center justify-between py-4">
           <div>

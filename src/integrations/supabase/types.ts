@@ -187,6 +187,7 @@ export type Database = {
       }
       products: {
         Row: {
+          base_price: number | null
           category: string
           created_at: string
           description: string | null
@@ -205,6 +206,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          base_price?: number | null
           category: string
           created_at?: string
           description?: string | null
@@ -223,6 +225,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          base_price?: number | null
           category?: string
           created_at?: string
           description?: string | null
@@ -531,6 +534,7 @@ export type Database = {
       }
     }
     Functions: {
+      fluctuate_prices: { Args: never; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
