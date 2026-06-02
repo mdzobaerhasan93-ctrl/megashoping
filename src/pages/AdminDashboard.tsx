@@ -101,6 +101,9 @@ export default function AdminDashboard() {
       </aside>
 
       <div className="flex-1 min-w-0">
+        <div className="px-3 sm:px-6 pt-3">
+          <BackButton />
+        </div>
         <header className="sticky top-0 z-30 bg-card border-b border-border px-4 py-3 flex items-center gap-3">
           <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-1.5 rounded-lg hover:bg-muted">
             <Menu className="w-5 h-5" />
