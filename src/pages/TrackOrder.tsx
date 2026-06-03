@@ -57,7 +57,7 @@ export default function TrackOrder() {
   const debounceRef = useRef<number | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
-  const isTrackingPattern = (s: string) => /^mms-/i.test(s.trim());
+  const isTrackingPattern = isTrackingPatternFn;
 
   const fetchOrderItems = async (orderId: string) => {
     const { data: rows } = await supabase
@@ -105,7 +105,7 @@ export default function TrackOrder() {
   useEffect(() => {
     if (debounceRef.current) window.clearTimeout(debounceRef.current);
     const term = query.trim();
-    if (term.length < 3) {
+    if (!shouldQuery(term)) {
       setSuggestions([]);
       return;
     }
@@ -116,35 +116,29 @@ export default function TrackOrder() {
           .from("orders")
           .select("tracking_id, full_name, total")
           .ilike("tracking_id", `%${term}%`)
-          .limit(5);
+          .limit(SUGGESTION_LIMIT);
         const productsP = !isTid
-          ? supabase.from("products").select("name, slug").ilike("name", `%${term}%`).limit(5)
+          ? supabase
+              .from("products")
+              .select("name, slug")
+              .ilike("name", `%${term}%`)
+              .limit(SUGGESTION_LIMIT)
           : null;
         const results = await Promise.all([
           Promise.resolve(ordersP),
           productsP ? Promise.resolve(productsP) : Promise.resolve({ data: [] as any[] }),
         ]);
-        const out: Suggestion[] = [];
-        const orderRows = results[0]?.data || [];
-        orderRows.forEach((o: any) => {
-          out.push({
-            type: "order",
-            label: o.tracking_id,
-            sub: `${o.full_name} • ৳${o.total}`,
-            value: o.tracking_id,
-          });
+        const orderRows = (results[0]?.data || []) as any[];
+        const productRows = (results[1]?.data || []) as any[];
+        const out = mapSuggestions(orderRows, productRows, {
+          includeProducts: !isTid,
         });
-        if (!isTid && results[1]?.data) {
-          results[1].data.forEach((p: any) => {
-            out.push({ type: "product", label: p.name, value: p.slug, slug: p.slug });
-          });
-        }
         setSuggestions(out);
         setShowSuggest(out.length > 0);
       } catch {
         /* ignore */
       }
-    }, 250);
+    }, DEBOUNCE_MS);
     return () => {
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
     };
