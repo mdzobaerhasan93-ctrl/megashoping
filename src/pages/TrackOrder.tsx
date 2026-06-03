@@ -33,13 +33,7 @@ const STATUS_STEPS = [
   { key: "delivered", label: "Delivered", icon: Package },
 ];
 
-type Suggestion = {
-  type: "order" | "product";
-  label: string;
-  sub?: string;
-  value: string; // tracking_id or product slug
-  slug?: string;
-};
+type Suggestion = TOSuggestion;
 
 type OrderItem = {
   id: string;
