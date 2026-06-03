@@ -16,6 +16,15 @@ import {
   ExternalLink,
 } from "lucide-react";
 import BackButton from "@/components/ui/BackButton";
+import {
+  MIN_SEARCH_CHARS,
+  SUGGESTION_LIMIT,
+  DEBOUNCE_MS,
+  shouldQuery,
+  isTrackingPattern as isTrackingPatternFn,
+  mapSuggestions,
+  type Suggestion as TOSuggestion,
+} from "@/lib/trackOrderSearch";
 
 const STATUS_STEPS = [
   { key: "pending", label: "Order Placed", icon: Clock },
