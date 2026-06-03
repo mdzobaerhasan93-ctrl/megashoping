@@ -91,7 +91,7 @@ export default function Products() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchInput]);
 
-  const PAGE_SIZE = 24;
+  const PAGE_SIZE = 5000; // show all products (react-window virtualizes rows for perf)
   const initialShow = (() => {
     const raw = parseInt(searchParams.get("show") || "", 10);
     return Number.isFinite(raw) && raw > 0 ? Math.min(raw, 5000) : PAGE_SIZE;
