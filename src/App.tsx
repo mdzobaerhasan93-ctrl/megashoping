@@ -11,6 +11,7 @@ const Header = lazy(() => import("@/components/layout/Header"));
 const Footer = lazy(() => import("@/components/layout/Footer"));
 const BottomNav = lazy(() => import("@/components/layout/BottomNav"));
 import SplashScreen from "@/components/layout/SplashScreen";
+import InstallPrompt from "@/components/layout/InstallPrompt";
 
 const Index = lazy(() => import("./pages/Index"));
 const Products = lazy(() => import("./pages/Products"));
@@ -51,6 +52,7 @@ const App = () => (
             <Toaster />
             <Sonner />
             <SplashScreen />
+            <InstallPrompt />
             <Routes>
 
               <Route
