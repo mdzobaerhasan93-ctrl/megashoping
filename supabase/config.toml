@@ -2,3 +2,6 @@ project_id = "nxyzzelqhtjnnvwckztr"
 
 [functions.chat]
 verify_jwt = false
+
+[functions.reseller-ai-summary]
+verify_jwt = false
