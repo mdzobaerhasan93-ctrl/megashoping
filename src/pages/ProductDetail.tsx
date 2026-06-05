@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import BackButton from "@/components/ui/BackButton";
+import SEO from "@/components/seo/SEO";
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -90,8 +91,48 @@ export default function ProductDetail() {
     setShowShareMenu(false);
   };
 
+  const priceForSeo = product.discountPrice || product.price;
+  const seoDesc =
+    (product.description?.trim() ||
+      `${product.name} — ৳${priceForSeo}. ${product.category.replace("-", " ")} at Mega Multi Shop. Fast delivery across Bangladesh with Cash on Delivery.`).slice(0, 160);
+
   return (
     <div className="container py-6">
+      <SEO
+        title={product.name}
+        description={seoDesc}
+        path={`/product/${product.slug}`}
+        image={product.images?.[0]}
+        type="product"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: product.name,
+          description: seoDesc,
+          image: product.images?.filter(Boolean) || [],
+          sku: product.id.slice(0, 8).toUpperCase(),
+          category: product.category,
+          brand: { "@type": "Brand", name: product.shopName || "Mega Multi Shop" },
+          offers: {
+            "@type": "Offer",
+            url: `https://megashoping.lovable.app/product/${product.slug}`,
+            priceCurrency: "BDT",
+            price: priceForSeo,
+            availability:
+              product.stock > 0
+                ? "https://schema.org/InStock"
+                : "https://schema.org/OutOfStock",
+          },
+          aggregateRating:
+            product.reviewCount > 0
+              ? {
+                  "@type": "AggregateRating",
+                  ratingValue: product.rating,
+                  reviewCount: product.reviewCount,
+                }
+              : undefined,
+        }}
+      />
       <BackButton />
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
         <Link to="/" className="hover:text-primary"><ChevronLeft className="w-4 h-4 inline" /> Home</Link>

@@ -7,6 +7,7 @@ import { categories } from "@/data/categories";
 import { useAllProducts } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
 import BackButton from "@/components/ui/BackButton";
+import SEO from "@/components/seo/SEO";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { Product } from "@/types";
 
@@ -190,8 +191,30 @@ export default function Products() {
     ? categories.find((c) => c.slug === category)?.name || category
     : "All Products";
 
+  const seoTitle = search
+    ? `Search results for "${search}"`
+    : category
+    ? `${categories.find((c) => c.slug === category)?.name || category} — Shop online`
+    : "All Products — Shop online in Bangladesh";
+  const seoDesc = search
+    ? `Search results for "${search}" at Mega Multi Shop. Browse ${filteredProducts.length} matching products with Cash on Delivery across Bangladesh.`
+    : category
+    ? `Shop ${categories.find((c) => c.slug === category)?.name || category} online at best prices in Bangladesh. ${filteredProducts.length} products with fast delivery and Cash on Delivery.`
+    : "Shop thousands of products at best prices in Bangladesh. Electronics, Fashion, Beauty & more with fast delivery and Cash on Delivery.";
+  const seoPath = search
+    ? `/products?search=${encodeURIComponent(search)}`
+    : category
+    ? `/products?category=${category}`
+    : "/products";
+
   return (
     <div className="container py-6">
+      <SEO
+        title={seoTitle}
+        description={seoDesc}
+        path={seoPath}
+        noindex={!!search}
+      />
       <BackButton />
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
         <Link to="/" className="hover:text-primary">Home</Link>
