@@ -9,6 +9,7 @@ import BackButton from "@/components/ui/BackButton";
 const ResellerCharts = lazy(() => import("@/components/reseller/ResellerCharts"));
 const ResellerProducts = lazy(() => import("@/components/reseller/ResellerProducts"));
 const ShopNameEditor = lazy(() => import("@/components/reseller/ShopNameEditor"));
+const ResellerAISummary = lazy(() => import("@/components/reseller/ResellerAISummary"));
 
 const ChartFallback = () => (
   <div className="bg-card rounded-lg border border-border p-5 h-[320px] flex items-center justify-center">
@@ -397,6 +398,21 @@ export default function ResellerDashboard() {
             </a>
           </div>
         </div>
+
+        {/* AI Performance Summary */}
+        <Suspense fallback={<ChartFallback />}>
+          <ResellerAISummary
+            stats={{
+              totalOrders,
+              totalItemsSold,
+              totalSalesAmount,
+              totalCommission,
+              availableBalance,
+            }}
+            topProducts={topProducts}
+            recentSales={salesDetails.slice(0, 10)}
+          />
+        </Suspense>
 
         {/* Sales Chart */}
         {salesDetails.length > 0 && (
