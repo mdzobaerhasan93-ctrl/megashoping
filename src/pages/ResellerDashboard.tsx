@@ -416,6 +416,35 @@ export default function ResellerDashboard() {
           />
         </Suspense>
 
+        {/* AI Chat Assistant CTA */}
+        <div className="bg-gradient-to-r from-primary/15 via-card to-success/15 rounded-xl border border-border p-5 flex flex-col md:flex-row md:items-center gap-4 justify-between">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+              <Bell className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h3 className="font-bold text-foreground text-base">🤖 AI অ্যাসিস্ট্যান্টের সাথে চ্যাট করুন</h3>
+              <p className="text-xs text-muted-foreground mt-1">
+                আপনার অর্ডার, কমিশন, ব্যালেন্স ও পারফরম্যান্স সম্পর্কে বাংলা বা ইংরেজিতে যেকোনো প্রশ্ন করুন।
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => window.dispatchEvent(new CustomEvent("open-chatbot", { detail: { prompt: "আমার সাম্প্রতিক অর্ডার ও কমিশনের একটি বিশ্লেষণ দিন এবং পরবর্তী পদক্ষেপ সাজেস্ট করুন।" } }))}
+              className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
+            >
+              ✨ AI ইনসাইট চান
+            </button>
+            <button
+              onClick={() => window.dispatchEvent(new CustomEvent("open-chatbot"))}
+              className="px-4 py-2 rounded-lg border border-border bg-background text-foreground text-sm font-medium hover:bg-accent transition-colors"
+            >
+              💬 চ্যাট খুলুন
+            </button>
+          </div>
+        </div>
+
         {/* Export Report */}
         <Suspense fallback={<ChartFallback />}>
           <ExportReport

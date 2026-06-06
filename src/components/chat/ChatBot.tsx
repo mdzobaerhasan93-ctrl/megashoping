@@ -1,17 +1,28 @@
 import { useState, useRef, useEffect } from "react";
-import { MessageCircle, X, Send, Bot } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { MessageCircle, X, Send, Bot, Sparkles } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import { useAuth } from "@/context/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 
-const QUICK_PROMPTS = [
+const DEFAULT_PROMPTS = [
   { label: "🔍 Search Products", msg: "Show me available products" },
   { label: "🛒 Order Help", msg: "How can I track my order?" },
   { label: "🚚 Delivery Info", msg: "What are the delivery charges?" },
   { label: "💰 Reseller Program", msg: "Tell me about the reseller program" },
   { label: "🇧🇩 বাংলায় কথা বলুন", msg: "আমি বাংলায় কথা বলতে চাই। আপনাদের দোকানে কী কী পণ্য পাওয়া যায়?" },
+];
+
+const RESELLER_PROMPTS = [
+  { label: "📊 আমার পারফরম্যান্স সারাংশ", msg: "আমার সাম্প্রতিক পারফরম্যান্সের একটি সারাংশ দিন — মোট অর্ডার, কমিশন এবং ব্যালেন্স।" },
+  { label: "🧾 সাম্প্রতিক অর্ডার", msg: "আমার সাম্প্রতিক অর্ডারগুলো এবং প্রতিটির স্ট্যাটাস দেখান।" },
+  { label: "💡 AI ইনসাইট", msg: "আমার সাম্প্রতিক অর্ডার বিশ্লেষণ করে কেন বিক্রি হলো বা হলো না এবং পরবর্তী পদক্ষেপ সাজেস্ট করুন।" },
+  { label: "💰 কমিশন ব্রেকডাউন", msg: "আমার কমিশন কত এসেছে, কত উইথড্র হয়েছে আর এখন কত ব্যালেন্স আছে?" },
+  { label: "🚀 বিক্রি বাড়ানোর টিপস", msg: "আমার ডেটার ভিত্তিতে বিক্রি বাড়ানোর ৩টি কার্যকর টিপস দিন।" },
 ];
 
 export default function ChatBot() {
@@ -20,19 +31,43 @@ export default function ChatBot() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const { isReseller, session, profile } = useAuth();
+
+  const resellerMode = isReseller && location.pathname.startsWith("/reseller");
+  const quickPrompts = resellerMode ? RESELLER_PROMPTS : DEFAULT_PROMPTS;
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
+  // Allow other pages to open the chatbot with an optional prefilled prompt
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail || {};
+      setOpen(true);
+      if (detail.prompt) {
+        setTimeout(() => send(detail.prompt), 150);
+      }
+    };
+    window.addEventListener("open-chatbot", handler as EventListener);
+    return () => window.removeEventListener("open-chatbot", handler as EventListener);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, isLoading, resellerMode, session]);
+
   const streamChat = async (allMessages: Msg[]) => {
+    const token = session?.access_token || import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
     const resp = await fetch(CHAT_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        Authorization: `Bearer ${token}`,
+        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
       },
-      body: JSON.stringify({ messages: allMessages }),
+      body: JSON.stringify({
+        messages: allMessages,
+        context: resellerMode ? "reseller" : undefined,
+      }),
     });
 
     if (!resp.ok || !resp.body) {
@@ -101,6 +136,8 @@ export default function ChatBot() {
     setIsLoading(false);
   };
 
+  const clearChat = () => setMessages([]);
+
   return (
     <>
       {/* Floating button */}
@@ -110,18 +147,42 @@ export default function ChatBot() {
         aria-label="Chat"
       >
         {open ? <X size={24} /> : <MessageCircle size={24} />}
+        {resellerMode && !open && (
+          <span className="absolute -top-1 -right-1 bg-accent text-accent-foreground text-[10px] font-bold rounded-full px-1.5 py-0.5 flex items-center gap-0.5">
+            <Sparkles size={10} /> AI
+          </span>
+        )}
       </button>
 
       {/* Chat window */}
       {open && (
-        <div className="fixed bottom-22 right-5 z-50 w-[360px] max-w-[calc(100vw-2rem)] h-[500px] max-h-[70vh] bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4">
+        <div className="fixed bottom-22 right-5 z-50 w-[380px] max-w-[calc(100vw-2rem)] h-[540px] max-h-[75vh] bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4">
           {/* Header */}
           <div className="bg-gradient-primary text-primary-foreground px-4 py-3 flex items-center gap-2">
             <Bot size={20} />
-            <div>
-              <p className="font-bold text-sm">Mega Assistant</p>
-              <p className="text-xs opacity-80">Bengali & English Support</p>
+            <div className="flex-1">
+              <p className="font-bold text-sm flex items-center gap-1.5">
+                Mega Assistant
+                {resellerMode && (
+                  <span className="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-full flex items-center gap-1">
+                    <Sparkles size={10} /> Reseller Mode
+                  </span>
+                )}
+              </p>
+              <p className="text-xs opacity-80">
+                {resellerMode
+                  ? `${profile?.full_name || "Reseller"} • আপনার ডেটা সম্পর্কে জিজ্ঞাসা করুন`
+                  : "Bengali & English Support"}
+              </p>
             </div>
+            {messages.length > 0 && (
+              <button
+                onClick={clearChat}
+                className="text-xs opacity-70 hover:opacity-100 px-2 py-1 rounded hover:bg-white/10"
+              >
+                Clear
+              </button>
+            )}
           </div>
 
           {/* Messages */}
@@ -129,15 +190,24 @@ export default function ChatBot() {
             {messages.length === 0 && (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground text-center mt-4">
-                  👋 Hi! How can I help you today?<br />
-                  <span className="text-xs">আমি বাংলা ও English-এ সাহায্য করতে পারি!</span>
+                  {resellerMode ? (
+                    <>
+                      👋 আপনার রেসেলার ড্যাশবোর্ড সহকারী!<br />
+                      <span className="text-xs">অর্ডার, কমিশন, ইনসাইট সম্পর্কে জিজ্ঞাসা করুন</span>
+                    </>
+                  ) : (
+                    <>
+                      👋 Hi! How can I help you today?<br />
+                      <span className="text-xs">আমি বাংলা ও English-এ সাহায্য করতে পারি!</span>
+                    </>
+                  )}
                 </p>
                 <div className="flex flex-wrap gap-2 justify-center">
-                  {QUICK_PROMPTS.map((q) => (
+                  {quickPrompts.map((q) => (
                     <button
                       key={q.label}
                       onClick={() => send(q.msg)}
-                      className="text-xs px-3 py-1.5 rounded-full border border-border bg-background hover:bg-accent transition-colors"
+                      className="text-xs px-3 py-1.5 rounded-full border border-border bg-background hover:bg-accent hover:text-accent-foreground transition-colors"
                     >
                       {q.label}
                     </button>
@@ -186,7 +256,7 @@ export default function ChatBot() {
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Type a message... / বার্তা লিখুন..."
+              placeholder={resellerMode ? "আপনার অর্ডার/কমিশন সম্পর্কে জিজ্ঞাসা করুন..." : "Type a message... / বার্তা লিখুন..."}
               className="flex-1 px-3 py-2 text-sm rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               disabled={isLoading}
             />
