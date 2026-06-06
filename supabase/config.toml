@@ -5,3 +5,7 @@ verify_jwt = false
 
 [functions.reseller-ai-summary]
 verify_jwt = false
+
+[functions.order-ai-insight]
+verify_jwt = false
+

@@ -10,6 +10,8 @@ const ResellerCharts = lazy(() => import("@/components/reseller/ResellerCharts")
 const ResellerProducts = lazy(() => import("@/components/reseller/ResellerProducts"));
 const ShopNameEditor = lazy(() => import("@/components/reseller/ShopNameEditor"));
 const ResellerAISummary = lazy(() => import("@/components/reseller/ResellerAISummary"));
+const ExportReport = lazy(() => import("@/components/reseller/ExportReport"));
+const OrderAIInsight = lazy(() => import("@/components/reseller/OrderAIInsight"));
 
 const ChartFallback = () => (
   <div className="bg-card rounded-lg border border-border p-5 h-[320px] flex items-center justify-center">
@@ -414,7 +416,16 @@ export default function ResellerDashboard() {
           />
         </Suspense>
 
-        {/* Sales Chart */}
+        {/* Export Report */}
+        <Suspense fallback={<ChartFallback />}>
+          <ExportReport
+            stats={{ totalOrders, totalItemsSold, totalSalesAmount, totalCommission, availableBalance }}
+            topProducts={topProducts}
+            salesDetails={salesDetails}
+          />
+        </Suspense>
+
+
         {salesDetails.length > 0 && (
           <Suspense fallback={<ChartFallback />}>
             <ResellerCharts salesDetails={salesDetails} commissions={commissions} />
@@ -483,11 +494,25 @@ export default function ResellerDashboard() {
                 </thead>
                 <tbody>
                   {salesDetails.map((sale, i) => (
-                    <tr key={`${sale.order_id}-${i}`} className="border-b border-border/50 hover:bg-muted/30">
+                    <tr key={`${sale.order_id}-${i}`} className="border-b border-border/50 hover:bg-muted/30 align-top">
                       <td className="py-2 px-3 text-muted-foreground text-xs">
                         {sale.order_date ? new Date(sale.order_date).toLocaleDateString("bn-BD") : "-"}
                       </td>
-                      <td className="py-2 px-3 text-foreground font-medium">{sale.product_name}</td>
+                      <td className="py-2 px-3 text-foreground font-medium">
+                        {sale.product_name}
+                        <div className="mt-1">
+                          <Suspense fallback={null}>
+                            <OrderAIInsight
+                              orderId={sale.order_id}
+                              productName={sale.product_name}
+                              quantity={sale.quantity}
+                              price={sale.price}
+                              total={sale.total}
+                              orderDate={sale.order_date}
+                            />
+                          </Suspense>
+                        </div>
+                      </td>
                       <td className="py-2 px-3 text-center text-foreground">{sale.quantity}</td>
                       <td className="py-2 px-3 text-right text-muted-foreground">৳{sale.price.toLocaleString()}</td>
                       <td className="py-2 px-3 text-right text-success font-semibold">৳{sale.total.toLocaleString()}</td>
