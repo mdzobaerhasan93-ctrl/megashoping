@@ -12,6 +12,7 @@ const Footer = lazy(() => import("@/components/layout/Footer"));
 const BottomNav = lazy(() => import("@/components/layout/BottomNav"));
 import SplashScreen from "@/components/layout/SplashScreen";
 import InstallPrompt from "@/components/layout/InstallPrompt";
+const ChatBot = lazy(() => import("@/components/chat/ChatBot"));
 
 const Index = lazy(() => import("./pages/Index"));
 const Products = lazy(() => import("./pages/Products"));
@@ -53,6 +54,7 @@ const App = () => (
             <Sonner />
             <SplashScreen />
             <InstallPrompt />
+            <Suspense fallback={null}><ChatBot /></Suspense>
             <Routes>
 
               <Route
