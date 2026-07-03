@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { MessageCircle, X, Send, Bot, Sparkles } from "lucide-react";
+import { MessageCircle, X, Send, Bot, Sparkles, FileDown, FileText, Share2, Copy } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { exportRecordsCSV, exportRecordsPDF, shareText } from "@/lib/exportUtils";
+import { toast } from "sonner";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
