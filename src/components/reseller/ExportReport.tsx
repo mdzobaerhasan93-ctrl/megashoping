@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { FileDown, FileText, Loader2 } from "lucide-react";
+import { FileDown, FileText, Loader2, Link2 } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import ShareLinkDialog from "@/components/share/ShareLinkDialog";
 
 interface Stats {
   totalOrders: number;
