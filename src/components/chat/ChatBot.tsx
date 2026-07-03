@@ -262,7 +262,7 @@ export default function ChatBot() {
             )}
 
             {messages.map((m, i) => (
-              <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+              <div key={i} className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}>
                 <div
                   className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${
                     m.role === "user"
@@ -278,6 +278,37 @@ export default function ChatBot() {
                     m.content
                   )}
                 </div>
+                {m.role === "assistant" && m.content && !isLoading && (
+                  <div className="flex gap-1 mt-1 opacity-70">
+                    <button
+                      onClick={() => copyMessage(m.content)}
+                      title="কপি"
+                      className="p-1 rounded hover:bg-muted"
+                    >
+                      <Copy size={11} />
+                    </button>
+                    <button
+                      onClick={() =>
+                        exportRecordsPDF(
+                          [{ role: "AI Assistant", content: m.content }],
+                          `ai-insight-${Date.now()}`,
+                          "Mega Multi Shop - AI Insight"
+                        )
+                      }
+                      title="PDF এক্সপোর্ট"
+                      className="p-1 rounded hover:bg-muted"
+                    >
+                      <FileDown size={11} />
+                    </button>
+                    <button
+                      onClick={() => shareText(m.content, "AI Insight")}
+                      title="শেয়ার"
+                      className="p-1 rounded hover:bg-muted"
+                    >
+                      <Share2 size={11} />
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
 
