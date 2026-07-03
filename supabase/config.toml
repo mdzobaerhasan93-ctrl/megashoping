@@ -9,3 +9,10 @@ verify_jwt = false
 [functions.order-ai-insight]
 verify_jwt = false
 
+[functions.create-report-share]
+verify_jwt = false
+
+[functions.get-report-share]
+verify_jwt = false
+
+

@@ -278,6 +278,54 @@ export type Database = {
         }
         Relationships: []
       }
+      report_shares: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          file_path: string
+          filename: string
+          id: string
+          max_views: number | null
+          mime_type: string
+          password_hash: string | null
+          revoked: boolean
+          title: string | null
+          token: string
+          user_id: string
+          view_count: number
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          file_path: string
+          filename: string
+          id?: string
+          max_views?: number | null
+          mime_type: string
+          password_hash?: string | null
+          revoked?: boolean
+          title?: string | null
+          token: string
+          user_id: string
+          view_count?: number
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          file_path?: string
+          filename?: string
+          id?: string
+          max_views?: number | null
+          mime_type?: string
+          password_hash?: string | null
+          revoked?: boolean
+          title?: string | null
+          token?: string
+          user_id?: string
+          view_count?: number
+        }
+        Relationships: []
+      }
       reseller_commissions: {
         Row: {
           commission_amount: number

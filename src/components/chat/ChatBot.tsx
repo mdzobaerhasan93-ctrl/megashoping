@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { MessageCircle, X, Send, Bot, Sparkles, FileDown, FileText, Share2, Copy } from "lucide-react";
+import { MessageCircle, X, Send, Bot, Sparkles, FileDown, FileText, Share2, Copy, Link2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { exportRecordsCSV, exportRecordsPDF, shareText } from "@/lib/exportUtils";
+import { exportRecordsCSV, exportRecordsPDF, shareText, buildRecordsPDFBlob } from "@/lib/exportUtils";
+import ShareLinkDialog from "@/components/share/ShareLinkDialog";
 import { toast } from "sonner";
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -33,6 +34,7 @@ export default function ChatBot() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [shareBlob, setShareBlob] = useState<{ blob: Blob; filename: string; mimeType: string; title: string } | null>(null);
   const location = useLocation();
   const { isReseller, session, profile } = useAuth();
 
@@ -160,6 +162,25 @@ export default function ChatBot() {
     toast.success("কপি হয়েছে");
   };
 
+  const openShareLinkForChat = () => {
+    if (!session) {
+      toast.error("শেয়ার লিংক তৈরির জন্য লগইন প্রয়োজন");
+      return;
+    }
+    const records = messages.map((m) => ({ role: m.role === "user" ? "User" : "AI Assistant", content: m.content }));
+    const built = buildRecordsPDFBlob(records, `chat-${Date.now()}`, "Mega Multi Shop - Chat Transcript");
+    setShareBlob({ ...built, title: "Mega Chat Transcript" });
+  };
+
+  const openShareLinkForMessage = (content: string) => {
+    if (!session) {
+      toast.error("শেয়ার লিংক তৈরির জন্য লগইন প্রয়োজন");
+      return;
+    }
+    const built = buildRecordsPDFBlob([{ role: "AI Assistant", content }], `ai-insight-${Date.now()}`, "Mega Multi Shop - AI Insight");
+    setShareBlob({ ...built, title: "AI Insight" });
+  };
+
   return (
     <>
       {/* Floating button */}
@@ -219,6 +240,13 @@ export default function ChatBot() {
                   className="p-1.5 rounded hover:bg-white/10 opacity-80 hover:opacity-100"
                 >
                   <Share2 size={14} />
+                </button>
+                <button
+                  onClick={openShareLinkForChat}
+                  title="শেয়ার লিংক (মেয়াদ/পাসওয়ার্ড)"
+                  className="p-1.5 rounded hover:bg-white/10 opacity-80 hover:opacity-100"
+                >
+                  <Link2 size={14} />
                 </button>
                 <button
                   onClick={clearChat}
@@ -307,6 +335,13 @@ export default function ChatBot() {
                     >
                       <Share2 size={11} />
                     </button>
+                    <button
+                      onClick={() => openShareLinkForMessage(m.content)}
+                      title="শেয়ার লিংক"
+                      className="p-1 rounded hover:bg-muted"
+                    >
+                      <Link2 size={11} />
+                    </button>
                   </div>
                 )}
               </div>
@@ -345,6 +380,16 @@ export default function ChatBot() {
             </button>
           </form>
         </div>
+      )}
+      {shareBlob && (
+        <ShareLinkDialog
+          open
+          onClose={() => setShareBlob(null)}
+          blob={shareBlob.blob}
+          filename={shareBlob.filename}
+          mimeType={shareBlob.mimeType}
+          title={shareBlob.title}
+        />
       )}
     </>
   );

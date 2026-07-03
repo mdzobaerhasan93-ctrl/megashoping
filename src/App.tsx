@@ -30,6 +30,7 @@ const AboutUs = lazy(() => import("./pages/AboutUs"));
 const ContactUs = lazy(() => import("./pages/ContactUs"));
 const ShopPage = lazy(() => import("./pages/ShopPage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const SharedReport = lazy(() => import("./pages/SharedReport"));
 
 const queryClient = new QueryClient();
 
@@ -57,6 +58,14 @@ const App = () => (
             <Suspense fallback={null}><ChatBot /></Suspense>
             <Routes>
 
+              <Route
+                path="/share/:token"
+                element={
+                  <Suspense fallback={<PageLoader fullScreen />}>
+                    <SharedReport />
+                  </Suspense>
+                }
+              />
               <Route
                 path="/admin"
                 element={

@@ -1,0 +1,173 @@
+import { useState } from "react";
+import { Loader2, Link2, Copy, X, Share2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  filename: string;
+  mimeType: string;
+  blob: Blob;
+  title?: string;
+}
+
+async function blobToBase64(blob: Blob): Promise<string> {
+  const buf = await blob.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunk)) as any);
+  }
+  return btoa(binary);
+}
+
+export default function ShareLinkDialog({ open, onClose, filename, mimeType, blob, title }: Props) {
+  const [password, setPassword] = useState("");
+  const [expiresInHours, setExpiresInHours] = useState<number>(24);
+  const [maxViews, setMaxViews] = useState<number | "">("");
+  const [loading, setLoading] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string>("");
+
+  if (!open) return null;
+
+  const create = async () => {
+    setLoading(true);
+    try {
+      const fileBase64 = await blobToBase64(blob);
+      const { data, error } = await supabase.functions.invoke("create-report-share", {
+        body: {
+          filename,
+          mimeType,
+          fileBase64,
+          title: title || filename,
+          password: password || undefined,
+          expiresInHours: expiresInHours || undefined,
+          maxViews: maxViews || undefined,
+        },
+      });
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      const token = (data as any).token;
+      const url = `${window.location.origin}/share/${token}`;
+      setShareUrl(url);
+      toast.success("শেয়ার লিংক তৈরি হয়েছে");
+    } catch (e: any) {
+      toast.error(e.message || "লিংক তৈরি ব্যর্থ");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(shareUrl);
+    toast.success("লিংক কপি হয়েছে");
+  };
+
+  const nativeShare = async () => {
+    if ((navigator as any).share) {
+      try {
+        await (navigator as any).share({ title: title || "Report", url: shareUrl });
+      } catch {}
+    } else copy();
+  };
+
+  return (
+    <div className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+      <div
+        className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md p-5"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-display font-bold text-foreground flex items-center gap-2">
+            <Link2 className="w-4 h-4 text-primary" /> শেয়ার লিংক তৈরি
+          </h3>
+          <button onClick={onClose} className="p-1 rounded hover:bg-muted">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {!shareUrl ? (
+          <>
+            <p className="text-xs text-muted-foreground mb-3">{filename}</p>
+
+            <label className="text-xs font-medium">মেয়াদ (ঘণ্টা)</label>
+            <select
+              value={expiresInHours}
+              onChange={(e) => setExpiresInHours(Number(e.target.value))}
+              className="w-full mb-3 px-3 py-2 text-sm rounded-lg border border-input bg-background"
+            >
+              <option value={1}>১ ঘণ্টা</option>
+              <option value={24}>২৪ ঘণ্টা</option>
+              <option value={72}>৩ দিন</option>
+              <option value={168}>৭ দিন</option>
+              <option value={720}>৩০ দিন</option>
+              <option value={0}>কোনো মেয়াদ নেই</option>
+            </select>
+
+            <label className="text-xs font-medium">সর্বোচ্চ ডাউনলোড (ঐচ্ছিক)</label>
+            <input
+              type="number"
+              min={1}
+              placeholder="যেমন: 5"
+              value={maxViews}
+              onChange={(e) => setMaxViews(e.target.value ? Number(e.target.value) : "")}
+              className="w-full mb-3 px-3 py-2 text-sm rounded-lg border border-input bg-background"
+            />
+
+            <label className="text-xs font-medium">পাসওয়ার্ড (ঐচ্ছিক)</label>
+            <input
+              type="text"
+              placeholder="খালি রাখলে পাসওয়ার্ড থাকবে না"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full mb-4 px-3 py-2 text-sm rounded-lg border border-input bg-background"
+            />
+
+            <button
+              onClick={create}
+              disabled={loading}
+              className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground rounded-lg py-2.5 font-medium disabled:opacity-50"
+            >
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />}
+              লিংক তৈরি করুন
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="text-xs text-muted-foreground mb-2">আপনার শেয়ারযোগ্য লিংক:</p>
+            <div className="flex gap-2 mb-3">
+              <input
+                readOnly
+                value={shareUrl}
+                className="flex-1 px-3 py-2 text-xs rounded-lg border border-input bg-muted"
+                onFocus={(e) => e.currentTarget.select()}
+              />
+              <button onClick={copy} className="px-3 rounded-lg bg-primary text-primary-foreground">
+                <Copy className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={nativeShare}
+                className="flex-1 flex items-center justify-center gap-2 bg-accent text-accent-foreground rounded-lg py-2 text-sm"
+              >
+                <Share2 className="w-4 h-4" /> শেয়ার
+              </button>
+              <button
+                onClick={() => {
+                  setShareUrl("");
+                  setPassword("");
+                }}
+                className="flex-1 border border-border rounded-lg py-2 text-sm"
+              >
+                নতুন লিংক
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
