@@ -255,7 +255,24 @@ export default function ExportReport({ stats, topProducts, salesDetails }: Props
         >
           শেয়ার
         </button>
+        <button
+          onClick={buildShareLink}
+          disabled={buildingShare}
+          className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-secondary text-secondary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-60"
+        >
+          {buildingShare ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2 className="w-4 h-4" />} শেয়ার লিংক
+        </button>
       </div>
+      {shareBlob && (
+        <ShareLinkDialog
+          open
+          onClose={() => setShareBlob(null)}
+          blob={shareBlob.blob}
+          filename={shareBlob.filename}
+          mimeType={shareBlob.mimeType}
+          title="Reseller Performance Report"
+        />
+      )}
     </div>
   );
 }
