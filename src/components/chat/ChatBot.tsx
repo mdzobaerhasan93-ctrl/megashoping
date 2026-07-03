@@ -242,6 +242,13 @@ export default function ChatBot() {
                   <Share2 size={14} />
                 </button>
                 <button
+                  onClick={openShareLinkForChat}
+                  title="শেয়ার লিংক (মেয়াদ/পাসওয়ার্ড)"
+                  className="p-1.5 rounded hover:bg-white/10 opacity-80 hover:opacity-100"
+                >
+                  <Link2 size={14} />
+                </button>
+                <button
                   onClick={clearChat}
                   className="text-xs opacity-70 hover:opacity-100 px-2 py-1 rounded hover:bg-white/10"
                 >
