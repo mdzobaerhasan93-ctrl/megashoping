@@ -189,12 +189,41 @@ export default function ExportReport({ stats, topProducts, salesDetails }: Props
     const summary = await fetchAISummary();
     const text = `📊 Mega Multi Shop - আমার রিসেলার পারফরম্যান্স\n\n• মোট অর্ডার: ${stats.totalOrders}\n• মোট বিক্রি: ৳${stats.totalSalesAmount.toLocaleString()}\n• কমিশন: ৳${stats.totalCommission.toLocaleString()}\n\n${summary ? "🤖 AI: " + summary : ""}`;
     if ((navigator as any).share) {
-      try {
-        await (navigator as any).share({ title: "Reseller Report", text });
-      } catch {}
+      try { await (navigator as any).share({ title: "Reseller Report", text }); } catch {}
     } else {
       await navigator.clipboard.writeText(text);
       toast.success("রিপোর্ট কপি হয়েছে");
+    }
+  };
+
+  const buildShareLink = async () => {
+    setBuildingShare(true);
+    try {
+      const summary = await fetchAISummary();
+      const doc = new jsPDF();
+      doc.setFontSize(16);
+      doc.text("Mega Multi Shop - Reseller Report", 14, 16);
+      autoTable(doc, {
+        startY: 24,
+        head: [["Metric", "Value"]],
+        body: [
+          ["Total Orders", String(stats.totalOrders)],
+          ["Total Sales (BDT)", stats.totalSalesAmount.toLocaleString()],
+          ["Total Commission (BDT)", stats.totalCommission.toLocaleString()],
+          ["Available Balance (BDT)", stats.availableBalance.toLocaleString()],
+        ],
+        headStyles: { fillColor: [234, 88, 12] },
+      });
+      let y = (doc as any).lastAutoTable.finalY + 8;
+      doc.setFontSize(11); doc.text("AI Summary", 14, y);
+      doc.setFontSize(9);
+      doc.text(doc.splitTextToSize(summary || "N/A", 180), 14, y + 6);
+      const blob = doc.output("blob");
+      setShareBlob({ blob, filename: `reseller-report-${Date.now()}.pdf`, mimeType: "application/pdf" });
+    } catch (e: any) {
+      toast.error(e?.message || "শেয়ার লিংক তৈরি ব্যর্থ");
+    } finally {
+      setBuildingShare(false);
     }
   };
 
