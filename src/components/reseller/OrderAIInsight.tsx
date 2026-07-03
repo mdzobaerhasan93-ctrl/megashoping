@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Sparkles, Loader2, ChevronDown, ChevronUp } from "lucide-react";
+import { Sparkles, Loader2, ChevronDown, ChevronUp, FileDown, FileText, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { exportRecordsCSV, exportRecordsPDF, shareText } from "@/lib/exportUtils";
 
 interface Props {
   orderId: string;
