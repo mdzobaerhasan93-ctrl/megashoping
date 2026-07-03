@@ -335,6 +335,13 @@ export default function ChatBot() {
                     >
                       <Share2 size={11} />
                     </button>
+                    <button
+                      onClick={() => openShareLinkForMessage(m.content)}
+                      title="শেয়ার লিংক"
+                      className="p-1 rounded hover:bg-muted"
+                    >
+                      <Link2 size={11} />
+                    </button>
                   </div>
                 )}
               </div>
