@@ -140,6 +140,26 @@ export default function ChatBot() {
 
   const clearChat = () => setMessages([]);
 
+  const exportChat = (fmt: "csv" | "pdf") => {
+    const records = messages.map((m) => ({
+      role: m.role === "user" ? "User" : "AI Assistant",
+      content: m.content,
+    }));
+    const name = `chat-${resellerMode ? "reseller-" : ""}${Date.now()}`;
+    if (fmt === "csv") exportRecordsCSV(records, name, "Mega Multi Shop - Chat Transcript");
+    else exportRecordsPDF(records, name, "Mega Multi Shop - Chat Transcript");
+  };
+
+  const shareAllChat = async () => {
+    const text = messages.map((m) => `${m.role === "user" ? "🙋 You" : "🤖 AI"}: ${m.content}`).join("\n\n");
+    await shareText(text, "Mega Multi Shop Chat");
+  };
+
+  const copyMessage = async (content: string) => {
+    await navigator.clipboard.writeText(content);
+    toast.success("কপি হয়েছে");
+  };
+
   return (
     <>
       {/* Floating button */}
