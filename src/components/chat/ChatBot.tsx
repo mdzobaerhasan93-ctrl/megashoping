@@ -381,6 +381,16 @@ export default function ChatBot() {
           </form>
         </div>
       )}
+      {shareBlob && (
+        <ShareLinkDialog
+          open
+          onClose={() => setShareBlob(null)}
+          blob={shareBlob.blob}
+          filename={shareBlob.filename}
+          mimeType={shareBlob.mimeType}
+          title={shareBlob.title}
+        />
+      )}
     </>
   );
 }
