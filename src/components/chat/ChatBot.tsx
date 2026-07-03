@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { MessageCircle, X, Send, Bot, Sparkles } from "lucide-react";
+import { MessageCircle, X, Send, Bot, Sparkles, FileDown, FileText, Share2, Copy } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { exportRecordsCSV, exportRecordsPDF, shareText } from "@/lib/exportUtils";
+import { toast } from "sonner";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -138,6 +140,26 @@ export default function ChatBot() {
 
   const clearChat = () => setMessages([]);
 
+  const exportChat = (fmt: "csv" | "pdf") => {
+    const records = messages.map((m) => ({
+      role: m.role === "user" ? "User" : "AI Assistant",
+      content: m.content,
+    }));
+    const name = `chat-${resellerMode ? "reseller-" : ""}${Date.now()}`;
+    if (fmt === "csv") exportRecordsCSV(records, name, "Mega Multi Shop - Chat Transcript");
+    else exportRecordsPDF(records, name, "Mega Multi Shop - Chat Transcript");
+  };
+
+  const shareAllChat = async () => {
+    const text = messages.map((m) => `${m.role === "user" ? "🙋 You" : "🤖 AI"}: ${m.content}`).join("\n\n");
+    await shareText(text, "Mega Multi Shop Chat");
+  };
+
+  const copyMessage = async (content: string) => {
+    await navigator.clipboard.writeText(content);
+    toast.success("কপি হয়েছে");
+  };
+
   return (
     <>
       {/* Floating button */}
@@ -176,12 +198,35 @@ export default function ChatBot() {
               </p>
             </div>
             {messages.length > 0 && (
-              <button
-                onClick={clearChat}
-                className="text-xs opacity-70 hover:opacity-100 px-2 py-1 rounded hover:bg-white/10"
-              >
-                Clear
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => exportChat("csv")}
+                  title="CSV এক্সপোর্ট"
+                  className="p-1.5 rounded hover:bg-white/10 opacity-80 hover:opacity-100"
+                >
+                  <FileText size={14} />
+                </button>
+                <button
+                  onClick={() => exportChat("pdf")}
+                  title="PDF এক্সপোর্ট"
+                  className="p-1.5 rounded hover:bg-white/10 opacity-80 hover:opacity-100"
+                >
+                  <FileDown size={14} />
+                </button>
+                <button
+                  onClick={shareAllChat}
+                  title="শেয়ার"
+                  className="p-1.5 rounded hover:bg-white/10 opacity-80 hover:opacity-100"
+                >
+                  <Share2 size={14} />
+                </button>
+                <button
+                  onClick={clearChat}
+                  className="text-xs opacity-70 hover:opacity-100 px-2 py-1 rounded hover:bg-white/10"
+                >
+                  Clear
+                </button>
+              </div>
             )}
           </div>
 
@@ -217,7 +262,7 @@ export default function ChatBot() {
             )}
 
             {messages.map((m, i) => (
-              <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+              <div key={i} className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}>
                 <div
                   className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${
                     m.role === "user"
@@ -233,6 +278,37 @@ export default function ChatBot() {
                     m.content
                   )}
                 </div>
+                {m.role === "assistant" && m.content && !isLoading && (
+                  <div className="flex gap-1 mt-1 opacity-70">
+                    <button
+                      onClick={() => copyMessage(m.content)}
+                      title="কপি"
+                      className="p-1 rounded hover:bg-muted"
+                    >
+                      <Copy size={11} />
+                    </button>
+                    <button
+                      onClick={() =>
+                        exportRecordsPDF(
+                          [{ role: "AI Assistant", content: m.content }],
+                          `ai-insight-${Date.now()}`,
+                          "Mega Multi Shop - AI Insight"
+                        )
+                      }
+                      title="PDF এক্সপোর্ট"
+                      className="p-1 rounded hover:bg-muted"
+                    >
+                      <FileDown size={11} />
+                    </button>
+                    <button
+                      onClick={() => shareText(m.content, "AI Insight")}
+                      title="শেয়ার"
+                      className="p-1 rounded hover:bg-muted"
+                    >
+                      <Share2 size={11} />
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
 

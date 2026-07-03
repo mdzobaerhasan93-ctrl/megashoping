@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Sparkles, Loader2, ChevronDown, ChevronUp } from "lucide-react";
+import { Sparkles, Loader2, ChevronDown, ChevronUp, FileDown, FileText, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { exportRecordsCSV, exportRecordsPDF, shareText } from "@/lib/exportUtils";
 
 interface Props {
   orderId: string;
@@ -54,7 +55,48 @@ export default function OrderAIInsight({ orderId, productName, quantity, price, 
               <Loader2 className="w-3 h-3 animate-spin" /> AI বিশ্লেষণ করছে...
             </span>
           ) : (
-            insight || "কোনো ইনসাইট পাওয়া যায়নি।"
+            <>
+              {insight || "কোনো ইনসাইট পাওয়া যায়নি।"}
+              {insight && (
+                <div className="flex gap-1 mt-2 pt-2 border-t border-primary/20">
+                  <button
+                    onClick={() =>
+                      exportRecordsCSV(
+                        [{ title: `Order ${orderId}`, content: insight, meta: { productName, quantity, total, orderDate } }],
+                        `order-insight-${orderId}`,
+                        "Mega Multi Shop - Order AI Insight"
+                      )
+                    }
+                    className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded bg-background border border-border hover:bg-accent"
+                  >
+                    <FileText className="w-3 h-3" /> CSV
+                  </button>
+                  <button
+                    onClick={() =>
+                      exportRecordsPDF(
+                        [{ title: `Order ${orderId}`, content: insight, meta: { productName, quantity, total, orderDate } }],
+                        `order-insight-${orderId}`,
+                        "Mega Multi Shop - Order AI Insight"
+                      )
+                    }
+                    className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded bg-background border border-border hover:bg-accent"
+                  >
+                    <FileDown className="w-3 h-3" /> PDF
+                  </button>
+                  <button
+                    onClick={() =>
+                      shareText(
+                        `📦 Order ${orderId}\n${productName} × ${quantity}\n\n🤖 AI Insight:\n${insight}`,
+                        "Order AI Insight"
+                      )
+                    }
+                    className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded bg-background border border-border hover:bg-accent"
+                  >
+                    <Share2 className="w-3 h-3" /> শেয়ার
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
