@@ -52,6 +52,8 @@ function downloadBlob(blob: Blob, filename: string) {
 export default function ExportReport({ stats, topProducts, salesDetails }: Props) {
   const [loadingPdf, setLoadingPdf] = useState(false);
   const [aiSummary, setAiSummary] = useState<string>("");
+  const [shareBlob, setShareBlob] = useState<{ blob: Blob; filename: string; mimeType: string } | null>(null);
+  const [buildingShare, setBuildingShare] = useState(false);
 
   const fetchAISummary = async (): Promise<string> => {
     if (aiSummary) return aiSummary;
