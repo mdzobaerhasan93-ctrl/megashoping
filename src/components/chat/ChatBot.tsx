@@ -178,12 +178,35 @@ export default function ChatBot() {
               </p>
             </div>
             {messages.length > 0 && (
-              <button
-                onClick={clearChat}
-                className="text-xs opacity-70 hover:opacity-100 px-2 py-1 rounded hover:bg-white/10"
-              >
-                Clear
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => exportChat("csv")}
+                  title="CSV এক্সপোর্ট"
+                  className="p-1.5 rounded hover:bg-white/10 opacity-80 hover:opacity-100"
+                >
+                  <FileText size={14} />
+                </button>
+                <button
+                  onClick={() => exportChat("pdf")}
+                  title="PDF এক্সপোর্ট"
+                  className="p-1.5 rounded hover:bg-white/10 opacity-80 hover:opacity-100"
+                >
+                  <FileDown size={14} />
+                </button>
+                <button
+                  onClick={shareAllChat}
+                  title="শেয়ার"
+                  className="p-1.5 rounded hover:bg-white/10 opacity-80 hover:opacity-100"
+                >
+                  <Share2 size={14} />
+                </button>
+                <button
+                  onClick={clearChat}
+                  className="text-xs opacity-70 hover:opacity-100 px-2 py-1 rounded hover:bg-white/10"
+                >
+                  Clear
+                </button>
+              </div>
             )}
           </div>
 
