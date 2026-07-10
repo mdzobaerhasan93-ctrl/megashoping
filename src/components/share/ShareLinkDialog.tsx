@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, Link2, Copy, X, Share2 } from "lucide-react";
+import { Loader2, Link2, Copy, X, Share2, RefreshCw, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -28,30 +28,36 @@ export default function ShareLinkDialog({ open, onClose, filename, mimeType, blo
   const [expiresInHours, setExpiresInHours] = useState<number>(24);
   const [maxViews, setMaxViews] = useState<number | "">("");
   const [loading, setLoading] = useState(false);
+  const [regenerating, setRegenerating] = useState(false);
   const [shareUrl, setShareUrl] = useState<string>("");
+  const [currentToken, setCurrentToken] = useState<string>("");
 
   if (!open) return null;
+
+  const doCreate = async () => {
+    const fileBase64 = await blobToBase64(blob);
+    const { data, error } = await supabase.functions.invoke("create-report-share", {
+      body: {
+        filename,
+        mimeType,
+        fileBase64,
+        title: title || filename,
+        password: password || undefined,
+        expiresInHours: expiresInHours || undefined,
+        maxViews: maxViews || undefined,
+      },
+    });
+    if (error) throw error;
+    if ((data as any)?.error) throw new Error((data as any).error);
+    const token = (data as any).token;
+    setCurrentToken(token);
+    setShareUrl(`${window.location.origin}/share/${token}`);
+  };
 
   const create = async () => {
     setLoading(true);
     try {
-      const fileBase64 = await blobToBase64(blob);
-      const { data, error } = await supabase.functions.invoke("create-report-share", {
-        body: {
-          filename,
-          mimeType,
-          fileBase64,
-          title: title || filename,
-          password: password || undefined,
-          expiresInHours: expiresInHours || undefined,
-          maxViews: maxViews || undefined,
-        },
-      });
-      if (error) throw error;
-      if ((data as any)?.error) throw new Error((data as any).error);
-      const token = (data as any).token;
-      const url = `${window.location.origin}/share/${token}`;
-      setShareUrl(url);
+      await doCreate();
       toast.success("শেয়ার লিংক তৈরি হয়েছে");
     } catch (e: any) {
       toast.error(e.message || "লিংক তৈরি ব্যর্থ");
@@ -60,9 +66,56 @@ export default function ShareLinkDialog({ open, onClose, filename, mimeType, blo
     }
   };
 
+  const regenerate = async () => {
+    if (!currentToken) return;
+    setRegenerating(true);
+    try {
+      // Invalidate old token
+      const { error: revErr } = await supabase
+        .from("report_shares")
+        .update({ revoked: true })
+        .eq("token", currentToken);
+      if (revErr) throw revErr;
+      await doCreate();
+      toast.success("নতুন লিংক তৈরি — পুরানো লিংক বাতিল");
+    } catch (e: any) {
+      toast.error(e.message || "রিজেনারেট ব্যর্থ");
+    } finally {
+      setRegenerating(false);
+    }
+  };
+
   const copy = async () => {
     await navigator.clipboard.writeText(shareUrl);
     toast.success("লিংক কপি হয়েছে");
+  };
+
+  const buildWhatsAppMessage = () => {
+    const lines: string[] = [];
+    lines.push(`📄 *${title || filename}*`);
+    lines.push("");
+    lines.push(`🔗 সুরক্ষিত শেয়ার লিংক:`);
+    lines.push(shareUrl);
+    lines.push("");
+    if (password) lines.push(`🔒 পাসওয়ার্ড: ${password}`);
+    if (expiresInHours && expiresInHours > 0) {
+      const exp = new Date(Date.now() + expiresInHours * 3600 * 1000);
+      lines.push(`⏳ মেয়াদ শেষ: ${exp.toLocaleString("bn-BD")}`);
+    }
+    if (maxViews) lines.push(`👁 সর্বোচ্চ ডাউনলোড: ${maxViews}`);
+    lines.push("");
+    lines.push(`— Mega Multi Shop`);
+    return lines.join("\n");
+  };
+
+  const shareWhatsApp = async () => {
+    const msg = buildWhatsAppMessage();
+    try {
+      await navigator.clipboard.writeText(msg);
+      toast.success("মেসেজ কপি হয়েছে — WhatsApp খুলছে");
+    } catch {}
+    const url = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   const nativeShare = async () => {
@@ -144,11 +197,20 @@ export default function ShareLinkDialog({ open, onClose, filename, mimeType, blo
                 className="flex-1 px-3 py-2 text-xs rounded-lg border border-input bg-muted"
                 onFocus={(e) => e.currentTarget.select()}
               />
-              <button onClick={copy} className="px-3 rounded-lg bg-primary text-primary-foreground">
+              <button onClick={copy} className="px-3 rounded-lg bg-primary text-primary-foreground" title="Copy">
                 <Copy className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex gap-2">
+
+            <button
+              onClick={shareWhatsApp}
+              className="w-full flex items-center justify-center gap-2 bg-[#25D366] text-white rounded-lg py-2.5 text-sm font-medium mb-2 hover:opacity-90"
+            >
+              <MessageCircle className="w-4 h-4" />
+              WhatsApp-এ শেয়ার (পাসওয়ার্ডসহ)
+            </button>
+
+            <div className="flex gap-2 mb-2">
               <button
                 onClick={nativeShare}
                 className="flex-1 flex items-center justify-center gap-2 bg-accent text-accent-foreground rounded-lg py-2 text-sm"
@@ -156,15 +218,30 @@ export default function ShareLinkDialog({ open, onClose, filename, mimeType, blo
                 <Share2 className="w-4 h-4" /> শেয়ার
               </button>
               <button
-                onClick={() => {
-                  setShareUrl("");
-                  setPassword("");
-                }}
-                className="flex-1 border border-border rounded-lg py-2 text-sm"
+                onClick={regenerate}
+                disabled={regenerating}
+                className="flex-1 flex items-center justify-center gap-2 bg-secondary text-secondary-foreground rounded-lg py-2 text-sm disabled:opacity-50"
+                title="নতুন টোকেন তৈরি ও পুরানোটি বাতিল"
               >
-                নতুন লিংক
+                {regenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                রিজেনারেট
               </button>
             </div>
+
+            <button
+              onClick={() => {
+                setShareUrl("");
+                setCurrentToken("");
+                setPassword("");
+              }}
+              className="w-full border border-border rounded-lg py-2 text-sm"
+            >
+              নতুন সেটিংসে লিংক
+            </button>
+
+            <p className="text-[10px] text-muted-foreground mt-3 text-center">
+              রিজেনারেট করলে পুরানো লিংক তাৎক্ষণিকভাবে বাতিল হয়ে যাবে।
+            </p>
           </>
         )}
       </div>
