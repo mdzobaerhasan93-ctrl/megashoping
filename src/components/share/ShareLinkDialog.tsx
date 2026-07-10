@@ -202,6 +202,21 @@ export default function ShareLinkDialog({ open, onClose, filename, mimeType, blo
               </button>
             </div>
 
+            <div className="mb-3 rounded-lg border border-border bg-muted/50 overflow-hidden">
+              <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground bg-muted/70 border-b border-border flex items-center justify-between">
+                <span>WhatsApp প্রিভিউ</span>
+                <button
+                  onClick={copyMessage}
+                  className="text-[10px] normal-case font-medium text-primary hover:underline flex items-center gap-1"
+                >
+                  <Copy className="w-3 h-3" /> কপি
+                </button>
+              </div>
+              <pre className="px-3 py-2 text-[11px] leading-relaxed text-foreground whitespace-pre-wrap break-words font-sans max-h-40 overflow-auto">
+{buildWhatsAppMessage()}
+              </pre>
+            </div>
+
             <button
               onClick={shareWhatsApp}
               className="w-full flex items-center justify-center gap-2 bg-[#25D366] text-white rounded-lg py-2.5 text-sm font-medium mb-2 hover:opacity-90"
@@ -209,6 +224,7 @@ export default function ShareLinkDialog({ open, onClose, filename, mimeType, blo
               <MessageCircle className="w-4 h-4" />
               WhatsApp-এ শেয়ার (পাসওয়ার্ডসহ)
             </button>
+
 
             <div className="flex gap-2 mb-2">
               <button
