@@ -118,6 +118,12 @@ export default function ShareLinkDialog({ open, onClose, filename, mimeType, blo
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
+  const copyMessage = async () => {
+    await navigator.clipboard.writeText(buildWhatsAppMessage());
+    toast.success("প্রিভিউ মেসেজ কপি হয়েছে");
+  };
+
+
   const nativeShare = async () => {
     if ((navigator as any).share) {
       try {
