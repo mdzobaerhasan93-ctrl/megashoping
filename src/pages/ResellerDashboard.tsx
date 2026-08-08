@@ -11,6 +11,7 @@ const ResellerProducts = lazy(() => import("@/components/reseller/ResellerProduc
 const ShopNameEditor = lazy(() => import("@/components/reseller/ShopNameEditor"));
 const ResellerAISummary = lazy(() => import("@/components/reseller/ResellerAISummary"));
 const ExportReport = lazy(() => import("@/components/reseller/ExportReport"));
+const ImportProductDialog = lazy(() => import("@/components/import/ImportProductDialog"));
 const OrderAIInsight = lazy(() => import("@/components/reseller/OrderAIInsight"));
 
 const ChartFallback = () => (
@@ -464,6 +465,11 @@ export default function ResellerDashboard() {
         {/* Shop Name */}
         <Suspense fallback={<ChartFallback />}>
           <ShopNameEditor userId={user!.id} />
+        </Suspense>
+
+        {/* Import from Amazon / AliExpress */}
+        <Suspense fallback={<ChartFallback />}>
+          <ImportProductDialog />
         </Suspense>
 
         {/* My Products */}

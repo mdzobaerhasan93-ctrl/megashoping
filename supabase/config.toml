@@ -15,4 +15,7 @@ verify_jwt = false
 [functions.get-report-share]
 verify_jwt = false
 
+[functions.import-product]
+verify_jwt = false
+
 
