@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import BackButton from "@/components/ui/BackButton";
+import ImportProductDialog from "@/components/import/ImportProductDialog";
 
 type Tab = "dashboard" | "products" | "orders" | "banners" | "resellers" | "notifications" | "reviews";
 
