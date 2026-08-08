@@ -466,6 +466,11 @@ export default function ResellerDashboard() {
           <ShopNameEditor userId={user!.id} />
         </Suspense>
 
+        {/* Import from Amazon / AliExpress */}
+        <Suspense fallback={<ChartFallback />}>
+          <ImportProductDialog />
+        </Suspense>
+
         {/* My Products */}
         <Suspense fallback={<ChartFallback />}>
           <ResellerProducts userId={user!.id} />
