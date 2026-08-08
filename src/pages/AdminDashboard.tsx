@@ -405,6 +405,9 @@ function ProductsTab() {
 
   return (
     <div>
+      <div className="mb-4">
+        <ImportProductDialog onImported={fetchProducts} />
+      </div>
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
         <h2 className="text-base sm:text-lg font-display font-bold text-foreground">Products ({products.length})</h2>
         <div className="flex flex-wrap gap-2">
