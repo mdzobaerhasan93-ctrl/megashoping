@@ -11,6 +11,7 @@ const ResellerProducts = lazy(() => import("@/components/reseller/ResellerProduc
 const ShopNameEditor = lazy(() => import("@/components/reseller/ShopNameEditor"));
 const ResellerAISummary = lazy(() => import("@/components/reseller/ResellerAISummary"));
 const ExportReport = lazy(() => import("@/components/reseller/ExportReport"));
+const ImportProductDialog = lazy(() => import("@/components/import/ImportProductDialog"));
 const OrderAIInsight = lazy(() => import("@/components/reseller/OrderAIInsight"));
 
 const ChartFallback = () => (
