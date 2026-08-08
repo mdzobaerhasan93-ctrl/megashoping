@@ -136,7 +136,7 @@ Deno.serve(async (req) => {
         maxItemsPerStartUrl: 1,
         maxItems: 1,
         scrapeProductDetails: true,
-several: undefined,
+});
       });
     } else {
       items = await runActor('epctex~aliexpress-scraper', {
