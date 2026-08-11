@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { CartProvider } from "@/context/CartContext";
 import { AuthProvider } from "@/context/AuthContext";
+import ProtectedRoute from "@/components/auth/ProtectedRoute";
 
 const Header = lazy(() => import("@/components/layout/Header"));
 const Footer = lazy(() => import("@/components/layout/Footer"));
@@ -20,6 +21,8 @@ const ProductDetail = lazy(() => import("./pages/ProductDetail"));
 const Cart = lazy(() => import("./pages/Cart"));
 const Checkout = lazy(() => import("./pages/Checkout"));
 const Login = lazy(() => import("./pages/Login"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const ResellerDashboard = lazy(() => import("./pages/ResellerDashboard"));
 const ResellerRegister = lazy(() => import("./pages/ResellerRegister"));
@@ -70,7 +73,9 @@ const App = () => (
                 path="/admin"
                 element={
                   <Suspense fallback={<PageLoader fullScreen />}>
-                    <AdminDashboard />
+                    <ProtectedRoute require="admin">
+                      <AdminDashboard />
+                    </ProtectedRoute>
                   </Suspense>
                 }
               />
@@ -78,7 +83,9 @@ const App = () => (
                 path="/reseller"
                 element={
                   <Suspense fallback={<PageLoader fullScreen />}>
-                    <ResellerDashboard />
+                    <ProtectedRoute require="reseller">
+                      <ResellerDashboard />
+                    </ProtectedRoute>
                   </Suspense>
                 }
               />
@@ -96,9 +103,27 @@ const App = () => (
                           <Route path="/cart" element={<Cart />} />
                           <Route path="/checkout" element={<Checkout />} />
                           <Route path="/login" element={<Login />} />
+                          <Route path="/register" element={<Login />} />
+                          <Route path="/forgot-password" element={<ForgotPassword />} />
+                          <Route path="/reset-password" element={<ResetPassword />} />
                           <Route path="/become-reseller" element={<ResellerRegister />} />
                           <Route path="/track-order" element={<TrackOrder />} />
-                          <Route path="/my-account" element={<MyAccount />} />
+                          <Route
+                            path="/my-account"
+                            element={
+                              <ProtectedRoute>
+                                <MyAccount />
+                              </ProtectedRoute>
+                            }
+                          />
+                          <Route
+                            path="/account"
+                            element={
+                              <ProtectedRoute>
+                                <MyAccount />
+                              </ProtectedRoute>
+                            }
+                          />
                           <Route path="/wishlist" element={<Wishlist />} />
                           <Route path="/about" element={<AboutUs />} />
                           <Route path="/contact" element={<ContactUs />} />

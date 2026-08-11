@@ -248,30 +248,51 @@ export type Database = {
       profiles: {
         Row: {
           address: string | null
+          area: string | null
+          avatar_url: string | null
           created_at: string
+          date_of_birth: string | null
+          district: string | null
+          division: string | null
           full_name: string | null
+          gender: string | null
           id: string
           phone: string | null
+          postal_code: string | null
           shop_name: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
           address?: string | null
+          area?: string | null
+          avatar_url?: string | null
           created_at?: string
+          date_of_birth?: string | null
+          district?: string | null
+          division?: string | null
           full_name?: string | null
+          gender?: string | null
           id?: string
           phone?: string | null
+          postal_code?: string | null
           shop_name?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           address?: string | null
+          area?: string | null
+          avatar_url?: string | null
           created_at?: string
+          date_of_birth?: string | null
+          district?: string | null
+          division?: string | null
           full_name?: string | null
+          gender?: string | null
           id?: string
           phone?: string | null
+          postal_code?: string | null
           shop_name?: string | null
           updated_at?: string
           user_id?: string
@@ -583,6 +604,7 @@ export type Database = {
     }
     Functions: {
       fluctuate_prices: { Args: never; Returns: undefined }
+      has_admin_access: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -594,7 +616,7 @@ export type Database = {
       show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
-      app_role: "admin" | "user" | "reseller"
+      app_role: "admin" | "user" | "reseller" | "super_admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -722,7 +744,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "user", "reseller"],
+      app_role: ["admin", "user", "reseller", "super_admin"],
     },
   },
 } as const
