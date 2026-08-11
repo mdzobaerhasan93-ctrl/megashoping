@@ -137,16 +137,6 @@ const App = () => (
                   </Suspense>
                 }
               />
-
-                        </Routes>
-                      </main>
-                      <Footer />
-                      <BottomNav />
-                    </>
-
-                  </Suspense>
-                }
-              />
             </Routes>
           </CartProvider>
         </AuthProvider>
