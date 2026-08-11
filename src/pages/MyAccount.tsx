@@ -1,10 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { User, Package, MapPin, Phone, Mail, Save, Loader2 } from "lucide-react";
+import { User, Package, MapPin, Phone, Mail, Save, Loader2, Lock } from "lucide-react";
 import BackButton from "@/components/ui/BackButton";
+import {
+  BD_MOBILE_HINT,
+  checkPasswordStrength,
+  isStrongPassword,
+  isValidBdMobile,
+  normalizeBdMobile,
+} from "@/lib/authValidation";
 
 export default function MyAccount() {
   const { user, profile, loading: authLoading } = useAuth();
