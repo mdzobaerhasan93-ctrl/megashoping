@@ -72,7 +72,9 @@ const App = () => (
                 path="/admin"
                 element={
                   <Suspense fallback={<PageLoader fullScreen />}>
-                    <AdminDashboard />
+                    <ProtectedRoute require="admin">
+                      <AdminDashboard />
+                    </ProtectedRoute>
                   </Suspense>
                 }
               />
@@ -80,7 +82,9 @@ const App = () => (
                 path="/reseller"
                 element={
                   <Suspense fallback={<PageLoader fullScreen />}>
-                    <ResellerDashboard />
+                    <ProtectedRoute require="reseller">
+                      <ResellerDashboard />
+                    </ProtectedRoute>
                   </Suspense>
                 }
               />
@@ -98,14 +102,42 @@ const App = () => (
                           <Route path="/cart" element={<Cart />} />
                           <Route path="/checkout" element={<Checkout />} />
                           <Route path="/login" element={<Login />} />
+                          <Route path="/register" element={<Login />} />
+                          <Route path="/forgot-password" element={<ForgotPassword />} />
+                          <Route path="/reset-password" element={<ResetPassword />} />
                           <Route path="/become-reseller" element={<ResellerRegister />} />
                           <Route path="/track-order" element={<TrackOrder />} />
-                          <Route path="/my-account" element={<MyAccount />} />
+                          <Route
+                            path="/my-account"
+                            element={
+                              <ProtectedRoute>
+                                <MyAccount />
+                              </ProtectedRoute>
+                            }
+                          />
+                          <Route
+                            path="/account"
+                            element={
+                              <ProtectedRoute>
+                                <MyAccount />
+                              </ProtectedRoute>
+                            }
+                          />
                           <Route path="/wishlist" element={<Wishlist />} />
                           <Route path="/about" element={<AboutUs />} />
                           <Route path="/contact" element={<ContactUs />} />
                           <Route path="/shop/:shopname" element={<ShopPage />} />
                           <Route path="*" element={<NotFound />} />
+                        </Routes>
+                      </main>
+                      <Footer />
+                      <BottomNav />
+                    </>
+
+                  </Suspense>
+                }
+              />
+
                         </Routes>
                       </main>
                       <Footer />
