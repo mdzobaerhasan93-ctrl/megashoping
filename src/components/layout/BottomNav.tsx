@@ -9,7 +9,7 @@ const items = [
   { to: "/products", label: "Shop", icon: Search },
   { to: "/cart", label: "Cart", icon: ShoppingCart, badgeKey: "cart" as const },
   { to: "/wishlist", label: "Wishlist", icon: Heart, authOnly: true },
-  { to: "/my-account", label: "Profile", icon: User },
+  { to: "/dashboard", label: "Account", icon: User },
 ];
 
 export default function BottomNav() {
