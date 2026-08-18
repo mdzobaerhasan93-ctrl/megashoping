@@ -28,6 +28,7 @@ const ResellerDashboard = lazy(() => import("./pages/ResellerDashboard"));
 const ResellerRegister = lazy(() => import("./pages/ResellerRegister"));
 const TrackOrder = lazy(() => import("./pages/TrackOrder"));
 const MyAccount = lazy(() => import("./pages/MyAccount"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const AboutUs = lazy(() => import("./pages/AboutUs"));
 const ContactUs = lazy(() => import("./pages/ContactUs"));
