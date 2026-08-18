@@ -125,7 +125,24 @@ const App = () => (
                               </ProtectedRoute>
                             }
                           />
+                          <Route
+                            path="/dashboard"
+                            element={
+                              <ProtectedRoute>
+                                <Dashboard />
+                              </ProtectedRoute>
+                            }
+                          />
+                          <Route
+                            path="/dashboard/:section"
+                            element={
+                              <ProtectedRoute>
+                                <Dashboard />
+                              </ProtectedRoute>
+                            }
+                          />
                           <Route path="/wishlist" element={<Wishlist />} />
+
                           <Route path="/about" element={<AboutUs />} />
                           <Route path="/contact" element={<ContactUs />} />
                           <Route path="/shop/:shopname" element={<ShopPage />} />
