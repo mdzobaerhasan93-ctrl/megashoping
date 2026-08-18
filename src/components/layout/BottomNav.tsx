@@ -25,7 +25,7 @@ export default function BottomNav() {
         {items.map((it) => {
           if (it.authOnly && !user) return null;
           const Icon = it.icon;
-          const to = it.to === "/my-account" && !user ? "/login" : it.to;
+          const to = it.to === "/dashboard" && !user ? "/login" : it.to;
           return (
             <li key={it.label}>
               <NavLink
