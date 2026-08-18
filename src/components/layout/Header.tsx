@@ -77,10 +77,16 @@ export default function Header() {
           </form>
 
           {user && (
-            <Link to="/wishlist" className="relative flex items-center gap-1 ml-auto md:ml-0" title="Wishlist">
-              <Heart className="w-5 h-5 text-foreground" />
-            </Link>
+            <>
+              <Link to="/dashboard" className="hidden md:flex items-center gap-1 text-sm font-medium text-foreground hover:text-primary" title="Dashboard">
+                Dashboard
+              </Link>
+              <Link to="/wishlist" className="relative flex items-center gap-1 ml-auto md:ml-0" title="Wishlist">
+                <Heart className="w-5 h-5 text-foreground" />
+              </Link>
+            </>
           )}
+
 
           <Link to="/cart" className="relative flex items-center gap-1 ml-auto md:ml-0">
             <ShoppingCart className="w-6 h-6 text-foreground" />

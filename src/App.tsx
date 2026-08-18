@@ -28,6 +28,7 @@ const ResellerDashboard = lazy(() => import("./pages/ResellerDashboard"));
 const ResellerRegister = lazy(() => import("./pages/ResellerRegister"));
 const TrackOrder = lazy(() => import("./pages/TrackOrder"));
 const MyAccount = lazy(() => import("./pages/MyAccount"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const AboutUs = lazy(() => import("./pages/AboutUs"));
 const ContactUs = lazy(() => import("./pages/ContactUs"));
@@ -124,7 +125,24 @@ const App = () => (
                               </ProtectedRoute>
                             }
                           />
+                          <Route
+                            path="/dashboard"
+                            element={
+                              <ProtectedRoute>
+                                <Dashboard />
+                              </ProtectedRoute>
+                            }
+                          />
+                          <Route
+                            path="/dashboard/:section"
+                            element={
+                              <ProtectedRoute>
+                                <Dashboard />
+                              </ProtectedRoute>
+                            }
+                          />
                           <Route path="/wishlist" element={<Wishlist />} />
+
                           <Route path="/about" element={<AboutUs />} />
                           <Route path="/contact" element={<ContactUs />} />
                           <Route path="/shop/:shopname" element={<ShopPage />} />
