@@ -77,6 +77,86 @@ export type Database = {
         }
         Relationships: []
       }
+      external_clicks: {
+        Row: {
+          created_at: string
+          device_type: string | null
+          id: string
+          product_id: string | null
+          referrer: string | null
+          source_platform: string | null
+        }
+        Insert: {
+          created_at?: string
+          device_type?: string | null
+          id?: string
+          product_id?: string | null
+          referrer?: string | null
+          source_platform?: string | null
+        }
+        Update: {
+          created_at?: string
+          device_type?: string | null
+          id?: string
+          product_id?: string | null
+          referrer?: string | null
+          source_platform?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_clicks_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_platforms: {
+        Row: {
+          affiliate_enabled: boolean
+          api_enabled: boolean
+          created_at: string
+          default_button_text: string | null
+          domain: string
+          feed_enabled: boolean
+          id: string
+          is_active: boolean
+          logo_url: string | null
+          manual_enabled: boolean
+          metadata_enabled: boolean
+          name: string
+        }
+        Insert: {
+          affiliate_enabled?: boolean
+          api_enabled?: boolean
+          created_at?: string
+          default_button_text?: string | null
+          domain: string
+          feed_enabled?: boolean
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          manual_enabled?: boolean
+          metadata_enabled?: boolean
+          name: string
+        }
+        Update: {
+          affiliate_enabled?: boolean
+          api_enabled?: boolean
+          created_at?: string
+          default_button_text?: string | null
+          domain?: string
+          feed_enabled?: boolean
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          manual_enabled?: boolean
+          metadata_enabled?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
@@ -220,61 +300,118 @@ export type Database = {
       }
       products: {
         Row: {
+          affiliate_url: string | null
           base_price: number | null
+          brand: string | null
+          button_text: string | null
+          canonical_url: string | null
           category: string
           created_at: string
           description: string | null
           discount_price: number | null
+          external_category: string | null
+          external_currency: string | null
+          external_price: number | null
+          external_product_id: string | null
+          external_seller: string | null
           id: string
           images: string[] | null
+          import_method: string | null
+          import_status: string | null
+          imported_at: string | null
+          last_synced_at: string | null
           name: string
           price: number
+          product_type: string
           rating: number | null
           reseller_id: string | null
           review_count: number | null
           shop_name: string | null
           sizes: string[] | null
+          sku: string | null
           slug: string
+          source_domain: string | null
+          source_platform: string | null
+          source_url: string | null
           stock: number
           updated_at: string
+          variations: Json
         }
         Insert: {
+          affiliate_url?: string | null
           base_price?: number | null
+          brand?: string | null
+          button_text?: string | null
+          canonical_url?: string | null
           category: string
           created_at?: string
           description?: string | null
           discount_price?: number | null
+          external_category?: string | null
+          external_currency?: string | null
+          external_price?: number | null
+          external_product_id?: string | null
+          external_seller?: string | null
           id?: string
           images?: string[] | null
+          import_method?: string | null
+          import_status?: string | null
+          imported_at?: string | null
+          last_synced_at?: string | null
           name: string
           price?: number
+          product_type?: string
           rating?: number | null
           reseller_id?: string | null
           review_count?: number | null
           shop_name?: string | null
           sizes?: string[] | null
+          sku?: string | null
           slug: string
+          source_domain?: string | null
+          source_platform?: string | null
+          source_url?: string | null
           stock?: number
           updated_at?: string
+          variations?: Json
         }
         Update: {
+          affiliate_url?: string | null
           base_price?: number | null
+          brand?: string | null
+          button_text?: string | null
+          canonical_url?: string | null
           category?: string
           created_at?: string
           description?: string | null
           discount_price?: number | null
+          external_category?: string | null
+          external_currency?: string | null
+          external_price?: number | null
+          external_product_id?: string | null
+          external_seller?: string | null
           id?: string
           images?: string[] | null
+          import_method?: string | null
+          import_status?: string | null
+          imported_at?: string | null
+          last_synced_at?: string | null
           name?: string
           price?: number
+          product_type?: string
           rating?: number | null
           reseller_id?: string | null
           review_count?: number | null
           shop_name?: string | null
           sizes?: string[] | null
+          sku?: string | null
           slug?: string
+          source_domain?: string | null
+          source_platform?: string | null
+          source_url?: string | null
           stock?: number
           updated_at?: string
+          variations?: Json
         }
         Relationships: []
       }
