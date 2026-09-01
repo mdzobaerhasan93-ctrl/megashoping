@@ -99,7 +99,7 @@ export default function Checkout() {
       const orderItemsText = items
         .map((i) => {
           const line = `• ${i.product.name}${i.selectedSize ? ` (${i.selectedSize})` : ''} x${i.quantity} = ৳${(i.product.discountPrice || i.product.price) * i.quantity}`;
-          const link = i.product.slug ? `\n  🔗 ${origin}/products/${i.product.slug}` : "";
+          const link = i.product.slug ? `\n  🔗 ${origin}/product/${i.product.slug}` : "";
           return line + link;
         })
         .join("\n");
