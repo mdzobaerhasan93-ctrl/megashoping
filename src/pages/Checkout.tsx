@@ -99,7 +99,7 @@ export default function Checkout() {
       const orderItemsText = items
         .map((i) => {
           const line = `• ${i.product.name}${i.selectedSize ? ` (${i.selectedSize})` : ''} x${i.quantity} = ৳${(i.product.discountPrice || i.product.price) * i.quantity}`;
-          const link = i.product.slug ? `\n  🔗 ${origin}/products/${i.product.slug}` : "";
+          const link = i.product.slug ? `\n  🔗 ${origin}/product/${i.product.slug}` : "";
           return line + link;
         })
         .join("\n");
@@ -118,7 +118,8 @@ export default function Checkout() {
         `✅ *Total: ৳${total}*`;
 
       const encodedMsg = encodeURIComponent(message);
-      const whatsappUrl = `https://wa.me/8801317832848?text=${encodedMsg}`;
+      const waNumber = await getWhatsAppNumber();
+      const whatsappUrl = `https://wa.me/${waNumber}?text=${encodedMsg}`;
 
       window.open(whatsappUrl, "_blank");
       toast.success(`Order placed! Tracking ID: ${order.tracking_id}`);

@@ -184,7 +184,7 @@ export default function TrackOrder() {
       setSearchParams({ tid: s.value });
       runSearch(s.value);
     } else if (s.type === "product" && s.slug) {
-      window.location.href = `/products/${s.slug}`;
+      window.location.href = `/product/${s.slug}`;
     }
   };
 
@@ -206,7 +206,7 @@ export default function TrackOrder() {
     items.forEach((i) => {
       const size = i.selected_size ? ` (${i.selected_size})` : "";
       lines.push(`• ${i.product_name}${size} x${i.quantity} = ৳${i.price * i.quantity}`);
-      if (i.slug) lines.push(`🔗 ${origin}/products/${i.slug}`);
+      if (i.slug) lines.push(`🔗 ${origin}/product/${i.slug}`);
     });
     lines.push("");
     lines.push(`💰 *Total:* ৳${order.total}`);
@@ -409,7 +409,7 @@ export default function TrackOrder() {
                     <p className="text-sm font-bold text-primary">৳{it.price * it.quantity}</p>
                     {it.slug && (
                       <Link
-                        to={`/products/${it.slug}`}
+                        to={`/product/${it.slug}`}
                         className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1"
                       >
                         View <ExternalLink className="w-3 h-3" />
