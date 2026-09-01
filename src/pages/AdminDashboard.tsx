@@ -13,6 +13,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import BackButton from "@/components/ui/BackButton";
 import ImportProductDialog from "@/components/import/ImportProductDialog";
+import UniversalImportDialog from "@/components/import/UniversalImportDialog";
 
 type Tab = "dashboard" | "products" | "orders" | "banners" | "resellers" | "notifications" | "reviews";
 
@@ -406,6 +407,9 @@ function ProductsTab() {
 
   return (
     <div>
+      <div className="mb-4">
+        <UniversalImportDialog onImported={fetchProducts} />
+      </div>
       <div className="mb-4">
         <ImportProductDialog onImported={fetchProducts} />
       </div>
