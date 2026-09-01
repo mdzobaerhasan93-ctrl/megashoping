@@ -118,7 +118,8 @@ export default function Checkout() {
         `✅ *Total: ৳${total}*`;
 
       const encodedMsg = encodeURIComponent(message);
-      const whatsappUrl = `https://wa.me/8801317832848?text=${encodedMsg}`;
+      const waNumber = await getWhatsAppNumber();
+      const whatsappUrl = `https://wa.me/${waNumber}?text=${encodedMsg}`;
 
       window.open(whatsappUrl, "_blank");
       toast.success(`Order placed! Tracking ID: ${order.tracking_id}`);
