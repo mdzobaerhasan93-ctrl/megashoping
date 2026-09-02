@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
-import { ShoppingCart, Star, Heart, Package } from "lucide-react";
+import { ShoppingCart, Star, Heart, Package, ExternalLink } from "lucide-react";
 import { Product } from "@/types";
 import { useCart } from "@/context/CartContext";
 import { toast } from "sonner";
+import { openExternalProduct } from "@/lib/externalClicks";
 
 interface ProductCardProps {
   product: Product;
@@ -16,11 +17,26 @@ export default function ProductCard({ product, isWishlisted, onToggleWishlist }:
     ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
     : 0;
 
+  const externalUrl = product.affiliateUrl || product.sourceUrl || null;
+  const isExternal = product.productType === "external" && !!externalUrl;
+  const platform = product.sourcePlatform || "Store";
+  const buyLabel = product.buttonText || `Buy on ${platform}`;
+
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     addToCart(product);
     toast.success(`${product.name} added to cart!`);
+  };
+
+  const handleExternalBuy = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openExternalProduct({
+      productId: product.id,
+      url: externalUrl!,
+      sourcePlatform: product.sourcePlatform,
+    });
   };
 
   const handleWishlist = (e: React.MouseEvent) => {
