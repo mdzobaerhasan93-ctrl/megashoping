@@ -14,6 +14,11 @@ export interface Product {
   shopName?: string | null;
   resellerId?: string | null;
   createdAt: string;
+  productType?: string;
+  sourcePlatform?: string | null;
+  sourceUrl?: string | null;
+  affiliateUrl?: string | null;
+  buttonText?: string | null;
 }
 
 export interface CartItem {
