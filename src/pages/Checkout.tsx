@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import BackButton from "@/components/ui/BackButton";
+import { getWhatsAppNumber } from "@/lib/siteSettings";
 
 type City = "dhaka" | "outside-dhaka";
 type PaymentMethod = "bkash" | "nagad" | "cod";
