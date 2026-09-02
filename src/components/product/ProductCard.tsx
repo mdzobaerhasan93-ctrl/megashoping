@@ -77,7 +77,13 @@ export default function ProductCard({ product, isWishlisted, onToggleWishlist }:
             {product.sizes.join(' · ')}
           </span>
         )}
-        {product.stock === 0 && (
+        {isExternal && (
+          <span className="absolute bottom-2 right-2 flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-accent text-accent-foreground backdrop-blur">
+            <ExternalLink className="w-2.5 h-2.5" />
+            {platform}
+          </span>
+        )}
+        {!isExternal && product.stock === 0 && (
           <div className="absolute inset-0 bg-foreground/50 flex items-center justify-center">
             <span className="px-3 py-1 bg-card text-foreground rounded font-bold text-sm">
               Out of Stock
