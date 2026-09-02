@@ -11,6 +11,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import BackButton from "@/components/ui/BackButton";
 import SEO from "@/components/seo/SEO";
+import { openExternalProduct } from "@/lib/externalClicks";
+import { ExternalLink } from "lucide-react";
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -63,6 +65,19 @@ export default function ProductDetail() {
   };
 
   const wishlisted = wishlist.isInWishlist(product.id);
+
+  const externalUrl = product.affiliateUrl || product.sourceUrl || null;
+  const isExternal = product.productType === "external" && !!externalUrl;
+  const platform = product.sourcePlatform || "Store";
+  const buyLabel = product.buttonText || `Buy on ${platform}`;
+
+  const handleExternalBuy = () => {
+    openExternalProduct({
+      productId: product.id,
+      url: externalUrl!,
+      sourcePlatform: product.sourcePlatform,
+    });
+  };
 
   // Generate affiliate link with referral code
   const getAffiliateLink = () => {
@@ -250,6 +265,15 @@ export default function ProductDetail() {
 
           <p className="text-sm text-muted-foreground mb-4">{product.description}</p>
 
+          {isExternal && (
+            <div className="mb-4 flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-accent text-accent-foreground text-xs font-bold">
+                <ExternalLink className="w-3 h-3" /> External Product
+              </span>
+              <span className="text-xs text-muted-foreground">Sold on {platform}</span>
+            </div>
+          )}
+
           <div className="mb-4">
             <span className={`text-sm font-medium ${product.stock > 0 ? "text-success" : "text-destructive"}`}>
               {product.stock > 0 ? `✓ In Stock (${product.stock} available)` : "✕ Out of Stock"}
@@ -277,7 +301,17 @@ export default function ProductDetail() {
             </div>
           )}
 
-          {product.stock > 0 && (
+          {isExternal && (
+            <button
+              onClick={handleExternalBuy}
+              className="w-full flex items-center justify-center gap-2 px-6 py-3 mb-6 rounded-lg bg-accent text-accent-foreground font-bold text-sm hover:opacity-90 transition-opacity"
+            >
+              <ExternalLink className="w-5 h-5" />
+              {buyLabel}
+            </button>
+          )}
+
+          {!isExternal && product.stock > 0 && (
             <div className="flex items-center gap-4 mb-6">
               <div className="flex items-center border border-border rounded-lg">
                 <button onClick={() => setQty(Math.max(1, qty - 1))} className="p-2 hover:bg-muted transition-colors">

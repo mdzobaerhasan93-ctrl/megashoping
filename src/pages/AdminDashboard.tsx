@@ -8,7 +8,7 @@ import {
   Package, ShoppingCart, Users, DollarSign, LogOut, Image,
   UserCheck, Plus, Pencil, Trash2, X, Check, XCircle, Bell,
   Menu, ChevronLeft, Upload, Search, CheckSquare, Square,
-  Loader2, Star, MessageSquare
+  Loader2, Star, MessageSquare, ExternalLink
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import BackButton from "@/components/ui/BackButton";
@@ -150,18 +150,19 @@ function ListSkeleton({ count = 5 }: { count?: number }) {
 
 /* ── Dashboard ── */
 function DashboardTab() {
-  const [stats, setStats] = useState({ products: 0, orders: 0, revenue: 0 });
+  const [stats, setStats] = useState({ products: 0, orders: 0, revenue: 0, externalClicks: 0 });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
-      const [{ count: pc }, { count: oc }, { data: rev }] = await Promise.all([
+      const [{ count: pc }, { count: oc }, { data: rev }, { count: ec }] = await Promise.all([
         supabase.from("products").select("*", { count: "exact", head: true }),
         supabase.from("orders").select("*", { count: "exact", head: true }),
         supabase.from("orders").select("total").eq("order_status", "delivered"),
+        supabase.from("external_clicks").select("*", { count: "exact", head: true }),
       ]);
       const revenue = rev?.reduce((s: number, o: any) => s + Number(o.total), 0) || 0;
-      setStats({ products: pc || 0, orders: oc || 0, revenue });
+      setStats({ products: pc || 0, orders: oc || 0, revenue, externalClicks: ec || 0 });
       setLoading(false);
     })();
   }, []);
@@ -169,11 +170,12 @@ function DashboardTab() {
   if (loading) return <CardSkeleton />;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
       {[
         { label: "Products", value: stats.products, icon: Package, color: "text-primary" },
         { label: "Orders", value: stats.orders, icon: ShoppingCart, color: "text-success" },
         { label: "Revenue", value: `৳${stats.revenue.toLocaleString()}`, icon: DollarSign, color: "text-accent" },
+        { label: "External Clicks", value: stats.externalClicks, icon: ExternalLink, color: "text-primary" },
       ].map((s) => (
         <div key={s.label} className="bg-card rounded-lg border border-border p-4 sm:p-5 shadow-card">
           <s.icon className={`w-5 h-5 sm:w-6 sm:h-6 ${s.color} mb-2`} />

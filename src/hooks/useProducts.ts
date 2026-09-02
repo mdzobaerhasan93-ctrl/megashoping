@@ -19,6 +19,11 @@ function mapDbProduct(p: any): Product {
     shopName: p.shop_name ?? null,
     resellerId: p.reseller_id ?? null,
     createdAt: p.created_at,
+    productType: p.product_type ?? "own",
+    sourcePlatform: p.source_platform ?? null,
+    sourceUrl: p.source_url ?? null,
+    affiliateUrl: p.affiliate_url ?? null,
+    buttonText: p.button_text ?? null,
   };
 }
 
