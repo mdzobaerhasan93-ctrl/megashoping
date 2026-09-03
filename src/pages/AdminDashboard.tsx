@@ -8,14 +8,15 @@ import {
   Package, ShoppingCart, Users, DollarSign, LogOut, Image,
   UserCheck, Plus, Pencil, Trash2, X, Check, XCircle, Bell,
   Menu, ChevronLeft, Upload, Search, CheckSquare, Square,
-  Loader2, Star, MessageSquare, ExternalLink
+  Loader2, Star, MessageSquare, ExternalLink, CreditCard
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import BackButton from "@/components/ui/BackButton";
 import ImportProductDialog from "@/components/import/ImportProductDialog";
 import UniversalImportDialog from "@/components/import/UniversalImportDialog";
 
-type Tab = "dashboard" | "products" | "orders" | "banners" | "resellers" | "notifications" | "reviews";
+type Tab = "dashboard" | "products" | "orders" | "payments" | "banners" | "resellers" | "notifications" | "reviews";
+
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
