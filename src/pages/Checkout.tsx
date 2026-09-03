@@ -5,10 +5,17 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import BackButton from "@/components/ui/BackButton";
-import { getWhatsAppNumber } from "@/lib/siteSettings";
+import { getWhatsAppNumber, getPaymentSettings, type PaymentSettings } from "@/lib/siteSettings";
 
 type City = "dhaka" | "outside-dhaka";
-type PaymentMethod = "bkash" | "nagad" | "cod";
+type PaymentMethod = "bkash" | "nagad" | "bank" | "cod";
+
+const PAYMENT_LABELS: Record<PaymentMethod, string> = {
+  cod: "💵 Cash on Delivery",
+  bkash: "📱 bKash (Send Money)",
+  nagad: "📱 Nagad (Send Money)",
+  bank: "🏦 Bank Transfer",
+};
 
 export default function Checkout() {
   const { items, subtotal, clearCart } = useCart();
@@ -21,6 +28,9 @@ export default function Checkout() {
   const [address, setAddress] = useState("");
   const [city, setCity] = useState<City>("dhaka");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
+  const [txnId, setTxnId] = useState("");
+  const [senderNumber, setSenderNumber] = useState("");
+  const [paySettings, setPaySettings] = useState<PaymentSettings | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Capture referral code from URL or localStorage
@@ -34,8 +44,14 @@ export default function Checkout() {
     }
   }, [searchParams]);
 
+  useEffect(() => {
+    getPaymentSettings().then(setPaySettings);
+  }, []);
+
   const deliveryCharge = city === "dhaka" ? 100 : 150;
   const total = subtotal + deliveryCharge;
+  const isPrepaid = paymentMethod !== "cod";
+
 
   if (items.length === 0) {
     return (
