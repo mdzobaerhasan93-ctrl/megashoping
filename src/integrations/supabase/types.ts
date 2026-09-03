@@ -248,8 +248,15 @@ export type Database = {
           full_name: string
           id: string
           order_status: string
+          payment_amount: number | null
           payment_method: string
+          payment_note: string | null
+          payment_rejected_reason: string | null
+          payment_sender_number: string | null
           payment_status: string
+          payment_txn_id: string | null
+          payment_verified_at: string | null
+          payment_verified_by: string | null
           phone: string
           referral_code: string | null
           subtotal: number
@@ -267,8 +274,15 @@ export type Database = {
           full_name: string
           id?: string
           order_status?: string
+          payment_amount?: number | null
           payment_method: string
+          payment_note?: string | null
+          payment_rejected_reason?: string | null
+          payment_sender_number?: string | null
           payment_status?: string
+          payment_txn_id?: string | null
+          payment_verified_at?: string | null
+          payment_verified_by?: string | null
           phone: string
           referral_code?: string | null
           subtotal?: number
@@ -286,8 +300,15 @@ export type Database = {
           full_name?: string
           id?: string
           order_status?: string
+          payment_amount?: number | null
           payment_method?: string
+          payment_note?: string | null
+          payment_rejected_reason?: string | null
+          payment_sender_number?: string | null
           payment_status?: string
+          payment_txn_id?: string | null
+          payment_verified_at?: string | null
+          payment_verified_by?: string | null
           phone?: string
           referral_code?: string | null
           subtotal?: number
@@ -297,6 +318,44 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      payment_audit_logs: {
+        Row: {
+          action: string
+          admin_id: string
+          admin_name: string | null
+          created_at: string
+          id: string
+          note: string | null
+          order_id: string
+        }
+        Insert: {
+          action: string
+          admin_id: string
+          admin_name?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          order_id: string
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          admin_name?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_audit_logs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       products: {
         Row: {

@@ -8,6 +8,13 @@
       "when": 1788226840400,
       "tag": "0000_create_site_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1788399368829,
+      "tag": "0001_manual_payment_verification",
+      "breakpoints": true
     }
   ]
 }

@@ -5,10 +5,17 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import BackButton from "@/components/ui/BackButton";
-import { getWhatsAppNumber } from "@/lib/siteSettings";
+import { getWhatsAppNumber, getPaymentSettings, type PaymentSettings } from "@/lib/siteSettings";
 
 type City = "dhaka" | "outside-dhaka";
-type PaymentMethod = "bkash" | "nagad" | "cod";
+type PaymentMethod = "bkash" | "nagad" | "bank" | "cod";
+
+const PAYMENT_LABELS: Record<PaymentMethod, string> = {
+  cod: "💵 Cash on Delivery",
+  bkash: "📱 bKash (Send Money)",
+  nagad: "📱 Nagad (Send Money)",
+  bank: "🏦 Bank Transfer",
+};
 
 export default function Checkout() {
   const { items, subtotal, clearCart } = useCart();
@@ -21,6 +28,9 @@ export default function Checkout() {
   const [address, setAddress] = useState("");
   const [city, setCity] = useState<City>("dhaka");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
+  const [txnId, setTxnId] = useState("");
+  const [senderNumber, setSenderNumber] = useState("");
+  const [paySettings, setPaySettings] = useState<PaymentSettings | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Capture referral code from URL or localStorage
@@ -34,8 +44,14 @@ export default function Checkout() {
     }
   }, [searchParams]);
 
+  useEffect(() => {
+    getPaymentSettings().then(setPaySettings);
+  }, []);
+
   const deliveryCharge = city === "dhaka" ? 100 : 150;
   const total = subtotal + deliveryCharge;
+  const isPrepaid = paymentMethod !== "cod";
+
 
   if (items.length === 0) {
     return (
@@ -59,6 +75,17 @@ export default function Checkout() {
       return;
     }
 
+    if (isPrepaid) {
+      if (txnId.trim().length < 6) {
+        toast.error("সঠিক Transaction ID / TrxID দিন");
+        return;
+      }
+      if (paymentMethod !== "bank" && !/^01\d{9}$/.test(senderNumber.replace(/\s/g, ""))) {
+        toast.error("যে নম্বর থেকে টাকা পাঠিয়েছেন সেটি দিন");
+        return;
+      }
+    }
+
     setSubmitting(true);
 
     try {
@@ -70,6 +97,10 @@ export default function Checkout() {
           address: address.trim().slice(0, 500),
           city,
           payment_method: paymentMethod,
+          payment_status: "pending",
+          payment_txn_id: isPrepaid ? txnId.trim().slice(0, 60) : null,
+          payment_sender_number: isPrepaid ? senderNumber.trim().slice(0, 20) || null : null,
+          payment_amount: isPrepaid ? total : null,
           subtotal,
           delivery_charge: deliveryCharge,
           total,
@@ -80,6 +111,7 @@ export default function Checkout() {
         .single();
 
       if (orderError) throw orderError;
+
 
       const orderItems = items.map((item) => ({
         order_id: order.id,
@@ -112,7 +144,11 @@ export default function Checkout() {
         `📍 *Address:* ${address}\n` +
         `🏙️ *City:* ${city === "dhaka" ? "Dhaka" : "Outside Dhaka"}\n` +
         `💳 *Payment:* ${paymentMethod.toUpperCase()}\n` +
+        (isPrepaid ? `🧾 *TrxID:* ${txnId}\n` : "") +
+        (isPrepaid && senderNumber ? `📲 *Sender:* ${senderNumber}\n` : "") +
+        (isPrepaid ? `⏳ *Payment Status:* Pending verification\n` : "") +
         (referralCode ? `🔗 *Referral:* ${referralCode}\n` : "") +
+
         `\n📦 *Order Items:*\n${orderItemsText}\n\n` +
         `💰 Subtotal: ৳${subtotal}\n` +
         `🚚 Delivery: ৳${deliveryCharge}\n` +
@@ -183,17 +219,50 @@ export default function Checkout() {
           <div>
             <label className="block text-sm font-medium text-foreground mb-1">Payment Method *</label>
             <div className="space-y-2">
-              {[
-                { value: "cod" as PaymentMethod, label: "💵 Cash on Delivery" },
-                { value: "bkash" as PaymentMethod, label: "📱 bKash" },
-                { value: "nagad" as PaymentMethod, label: "📱 Nagad" },
-              ].map((opt) => (
-                <button key={opt.value} type="button" onClick={() => setPaymentMethod(opt.value)}
+              {(Object.keys(PAYMENT_LABELS) as PaymentMethod[]).map((value) => (
+                <button key={value} type="button" onClick={() => setPaymentMethod(value)}
                   className={`w-full py-2.5 px-3 rounded-lg text-sm font-medium border text-left transition-colors ${
-                    paymentMethod === opt.value ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"
-                  }`}>{opt.label}</button>
+                    paymentMethod === value ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"
+                  }`}>{PAYMENT_LABELS[value]}</button>
               ))}
             </div>
+
+            {isPrepaid && (
+              <div className="mt-3 rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-3">
+                <div className="text-sm text-foreground">
+                  <p className="font-semibold mb-1">টাকা পাঠানোর তথ্য</p>
+                  {paymentMethod === "bkash" && (
+                    <p>bKash (Send Money): <strong>{paySettings?.bkashNumber || "…"}</strong></p>
+                  )}
+                  {paymentMethod === "nagad" && (
+                    <p>Nagad (Send Money): <strong>{paySettings?.nagadNumber || "…"}</strong></p>
+                  )}
+                  {paymentMethod === "bank" && (
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-muted-foreground">{paySettings?.bankDetails || "…"}</pre>
+                  )}
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    পাঠানোর পরিমাণ: <strong className="text-foreground">৳{total}</strong> — টাকা পাঠিয়ে নিচে Transaction ID দিন। অ্যাডমিন ভেরিফাই করার পর পেমেন্ট স্ট্যাটাস "Paid" হবে।
+                  </p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1">
+                    {paymentMethod === "bank" ? "Bank Reference / TrxID *" : "TrxID *"}
+                  </label>
+                  <input type="text" value={txnId} onChange={(e) => setTxnId(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+                    placeholder="যেমন: 9F7HJ2K1LM" required maxLength={60} />
+                </div>
+                {paymentMethod !== "bank" && (
+                  <div>
+                    <label className="block text-sm font-medium text-foreground mb-1">যে নম্বর থেকে পাঠিয়েছেন *</label>
+                    <input type="tel" value={senderNumber} onChange={(e) => setSenderNumber(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+                      placeholder="01XXXXXXXXX" required maxLength={11} />
+                  </div>
+                )}
+              </div>
+            )}
+
           </div>
         </div>
 
