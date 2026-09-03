@@ -58,6 +58,8 @@ export default function AdminDashboard() {
     { id: "dashboard" as Tab, label: "Dashboard", icon: DollarSign },
     { id: "products" as Tab, label: "Products", icon: Package },
     { id: "orders" as Tab, label: "Orders", icon: ShoppingCart },
+    { id: "payments" as Tab, label: "Payments", icon: CreditCard },
+
     { id: "banners" as Tab, label: "Banners", icon: Image },
     { id: "resellers" as Tab, label: "Resellers", icon: UserCheck },
     { id: "notifications" as Tab, label: "Notifications", icon: Bell },
