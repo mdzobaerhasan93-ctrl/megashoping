@@ -120,6 +120,8 @@ export default function AdminDashboard() {
           {activeTab === "dashboard" && <DashboardTab />}
           {activeTab === "products" && <ProductsTab />}
           {activeTab === "orders" && <OrdersTab />}
+          {activeTab === "payments" && <PaymentsTab />}
+
           {activeTab === "banners" && <BannersTab />}
           {activeTab === "resellers" && <ResellersTab />}
           {activeTab === "notifications" && <NotificationsTab />}
