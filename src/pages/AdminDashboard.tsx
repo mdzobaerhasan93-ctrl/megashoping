@@ -1658,3 +1658,250 @@ function ReviewsTab() {
     </div>
   );
 }
+
+/* ── Payments Tab: manual bank / mobile transaction verification ── */
+type PayFilter = "pending" | "paid" | "failed" | "all";
+
+function PaymentsTab() {
+  const { user } = useAuth();
+  const [orders, setOrders] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<PayFilter>("pending");
+  const [search, setSearch] = useState("");
+  const [debounced, setDebounced] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [settings, setSettings] = useState({ bkash: "", nagad: "", bank: "", whatsapp: "" });
+  const [savingSettings, setSavingSettings] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(search.trim().toLowerCase()), 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data } = await supabase
+      .from("orders")
+      .select("id, tracking_id, full_name, phone, total, payment_method, payment_status, payment_txn_id, payment_sender_number, payment_amount, payment_verified_at, payment_rejected_reason, created_at")
+      .neq("payment_method", "cod")
+      .order("created_at", { ascending: false })
+      .limit(500);
+    setOrders(data || []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.from("site_settings").select("key, value");
+      const m = new Map((data || []).map((r: any) => [r.key, r.value || ""]));
+      setSettings({
+        bkash: m.get("payment_bkash_number") || "",
+        nagad: m.get("payment_nagad_number") || "",
+        bank: m.get("payment_bank_details") || "",
+        whatsapp: m.get("whatsapp_number") || "",
+      });
+    })();
+  }, []);
+
+  const saveSettings = async () => {
+    setSavingSettings(true);
+    const rows = [
+      { key: "payment_bkash_number", value: settings.bkash },
+      { key: "payment_nagad_number", value: settings.nagad },
+      { key: "payment_bank_details", value: settings.bank },
+      { key: "whatsapp_number", value: settings.whatsapp },
+    ].map((r) => ({ ...r, updated_by: user?.id ?? null, updated_at: new Date().toISOString() }));
+    const { error } = await supabase.from("site_settings").upsert(rows, { onConflict: "key" });
+    setSavingSettings(false);
+    if (error) toast.error(error.message);
+    else toast.success("পেমেন্ট সেটিংস সেভ হয়েছে");
+  };
+
+  const act = async (order: any, status: "paid" | "failed") => {
+    let note = "";
+    if (status === "failed") {
+      note = window.prompt("বাতিলের কারণ লিখুন:") || "";
+      if (!note.trim()) return;
+    }
+    setBusy(order.id);
+    const patch: any = { payment_status: status };
+    if (status === "paid") {
+      patch.payment_verified_at = new Date().toISOString();
+      patch.payment_verified_by = user?.id ?? null;
+      patch.payment_rejected_reason = null;
+    } else {
+      patch.payment_rejected_reason = note.slice(0, 300);
+    }
+    const { error } = await supabase.from("orders").update(patch).eq("id", order.id);
+    if (error) {
+      setBusy(null);
+      toast.error(error.message);
+      return;
+    }
+    await supabase.from("payment_audit_logs").insert({
+      order_id: order.id,
+      action: status === "paid" ? "verified" : "rejected",
+      note: note || null,
+      admin_id: user!.id,
+      admin_name: user?.email || null,
+    });
+    setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, ...patch } : o)));
+    setBusy(null);
+    toast.success(status === "paid" ? "পেমেন্ট ভেরিফাইড" : "পেমেন্ট বাতিল হয়েছে");
+  };
+
+  const stats = orders.reduce(
+    (acc, o) => {
+      const amt = Number(o.payment_amount ?? o.total ?? 0);
+      if (o.payment_status === "paid") { acc.paidCount++; acc.paidAmount += amt; }
+      else if (o.payment_status === "failed") acc.failedCount++;
+      else { acc.pendingCount++; acc.pendingAmount += amt; }
+      acc.byMethod[o.payment_method] = (acc.byMethod[o.payment_method] || 0) + (o.payment_status === "paid" ? amt : 0);
+      return acc;
+    },
+    { paidCount: 0, paidAmount: 0, pendingCount: 0, pendingAmount: 0, failedCount: 0, byMethod: {} as Record<string, number> }
+  );
+
+  const filtered = orders.filter((o) => {
+    const st = o.payment_status || "pending";
+    if (filter !== "all" && st !== filter) return false;
+    if (!debounced) return true;
+    return [o.tracking_id, o.full_name, o.phone, o.payment_txn_id, o.payment_sender_number]
+      .filter(Boolean)
+      .some((v: string) => String(v).toLowerCase().includes(debounced));
+  });
+
+  const cards = [
+    { label: "Verified (Paid)", value: `৳${stats.paidAmount.toLocaleString("en-US")}`, sub: `${stats.paidCount} orders`, tone: "text-success" },
+    { label: "Pending Verify", value: `৳${stats.pendingAmount.toLocaleString("en-US")}`, sub: `${stats.pendingCount} orders`, tone: "text-warning" },
+    { label: "Rejected", value: String(stats.failedCount), sub: "failed payments", tone: "text-destructive" },
+    { label: "Total Transactions", value: String(orders.length), sub: "non-COD orders", tone: "text-primary" },
+  ];
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+        {cards.map((c) => (
+          <div key={c.label} className="bg-card border border-border rounded-lg p-3">
+            <p className="text-[11px] text-muted-foreground">{c.label}</p>
+            <p className={`text-lg font-bold ${c.tone}`}>{c.value}</p>
+            <p className="text-[11px] text-muted-foreground">{c.sub}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="bg-card border border-border rounded-lg p-3">
+        <p className="text-xs font-semibold text-foreground mb-2">Verified amount by method</p>
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(stats.byMethod).map(([m, amt]) => (
+            <span key={m} className="px-2.5 py-1 rounded-full bg-muted text-xs font-medium capitalize">
+              {m}: ৳{Number(amt).toLocaleString("en-US")}
+            </span>
+          ))}
+          {Object.keys(stats.byMethod).length === 0 && <span className="text-xs text-muted-foreground">No data yet</span>}
+        </div>
+      </div>
+
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {(["pending", "paid", "failed", "all"] as PayFilter[]).map((f) => (
+          <button key={f} onClick={() => setFilter(f)}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap capitalize ${
+              filter === f ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+            }`}>{f}</button>
+        ))}
+      </div>
+
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <input type="text" value={search} onChange={(e) => setSearch(e.target.value)}
+          placeholder="Tracking ID, নাম, ফোন বা TrxID দিয়ে খুঁজুন..."
+          className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-border bg-card text-foreground text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+      </div>
+
+      {loading ? (
+        <ListSkeleton count={4} />
+      ) : (
+        <div className="space-y-2">
+          {filtered.map((o) => {
+            const st = o.payment_status || "pending";
+            return (
+              <div key={o.id} className="bg-card border border-border rounded-lg p-3">
+                <div className="flex items-start justify-between gap-2 flex-wrap">
+                  <div className="min-w-0">
+                    <p className="font-mono text-sm font-semibold text-primary">{o.tracking_id || o.id.slice(0, 8)}</p>
+                    <p className="text-xs text-muted-foreground">{o.full_name} • {o.phone}</p>
+                    <p className="text-xs text-muted-foreground mt-1 capitalize">
+                      {o.payment_method} • TrxID: <span className="font-mono text-foreground">{o.payment_txn_id || "—"}</span>
+                      {o.payment_sender_number ? ` • from ${o.payment_sender_number}` : ""}
+                    </p>
+                    <p className="text-xs text-foreground font-semibold mt-1">৳{Number(o.payment_amount ?? o.total).toLocaleString("en-US")}</p>
+                    {st === "failed" && o.payment_rejected_reason && (
+                      <p className="text-[11px] text-destructive mt-1">কারণ: {o.payment_rejected_reason}</p>
+                    )}
+                    {st === "paid" && o.payment_verified_at && (
+                      <p className="text-[11px] text-success mt-1">Verified: {new Date(o.payment_verified_at).toLocaleString("en-GB")}</p>
+                    )}
+                  </div>
+                  <div className="flex flex-col items-end gap-2">
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                      st === "paid" ? "bg-success/10 text-success" : st === "failed" ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning"
+                    }`}>{st}</span>
+                    {st !== "paid" && (
+                      <div className="flex gap-1.5">
+                        <button disabled={busy === o.id} onClick={() => act(o, "paid")}
+                          className="px-2.5 py-1.5 rounded-lg bg-success/10 text-success text-xs font-medium hover:bg-success/20 disabled:opacity-50 flex items-center gap-1">
+                          <Check className="w-3.5 h-3.5" /> Verify
+                        </button>
+                        {st !== "failed" && (
+                          <button disabled={busy === o.id} onClick={() => act(o, "failed")}
+                            className="px-2.5 py-1.5 rounded-lg bg-destructive/10 text-destructive text-xs font-medium hover:bg-destructive/20 disabled:opacity-50 flex items-center gap-1">
+                            <XCircle className="w-3.5 h-3.5" /> Reject
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          {filtered.length === 0 && (
+            <p className="text-center text-muted-foreground py-8 text-sm">কোনো ট্রানজেকশন পাওয়া যায়নি</p>
+          )}
+        </div>
+      )}
+
+      <div className="bg-card border border-border rounded-lg p-3 sm:p-4 space-y-3">
+        <h3 className="text-sm font-display font-bold text-foreground">Payment & WhatsApp Settings</h3>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-medium text-foreground mb-1">bKash Number</label>
+            <input value={settings.bkash} onChange={(e) => setSettings((s) => ({ ...s, bkash: e.target.value }))}
+              className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm" placeholder="01XXXXXXXXX" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-foreground mb-1">Nagad Number</label>
+            <input value={settings.nagad} onChange={(e) => setSettings((s) => ({ ...s, nagad: e.target.value }))}
+              className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm" placeholder="01XXXXXXXXX" />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-medium text-foreground mb-1">Bank Transfer Details</label>
+            <textarea value={settings.bank} onChange={(e) => setSettings((s) => ({ ...s, bank: e.target.value }))}
+              rows={4} className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm" />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-foreground mb-1">WhatsApp Order Number</label>
+            <input value={settings.whatsapp} onChange={(e) => setSettings((s) => ({ ...s, whatsapp: e.target.value }))}
+              className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm" placeholder="8801XXXXXXXXX" />
+          </div>
+        </div>
+        <button onClick={saveSettings} disabled={savingSettings}
+          className="px-4 py-2 rounded-lg bg-gradient-primary text-primary-foreground text-sm font-bold disabled:opacity-50">
+          {savingSettings ? "Saving..." : "Save Settings"}
+        </button>
+      </div>
+    </div>
+  );
+}
