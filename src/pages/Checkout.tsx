@@ -75,6 +75,17 @@ export default function Checkout() {
       return;
     }
 
+    if (isPrepaid) {
+      if (txnId.trim().length < 6) {
+        toast.error("সঠিক Transaction ID / TrxID দিন");
+        return;
+      }
+      if (paymentMethod !== "bank" && !/^01\d{9}$/.test(senderNumber.replace(/\s/g, ""))) {
+        toast.error("যে নম্বর থেকে টাকা পাঠিয়েছেন সেটি দিন");
+        return;
+      }
+    }
+
     setSubmitting(true);
 
     try {
@@ -86,6 +97,10 @@ export default function Checkout() {
           address: address.trim().slice(0, 500),
           city,
           payment_method: paymentMethod,
+          payment_status: "pending",
+          payment_txn_id: isPrepaid ? txnId.trim().slice(0, 60) : null,
+          payment_sender_number: isPrepaid ? senderNumber.trim().slice(0, 20) || null : null,
+          payment_amount: isPrepaid ? total : null,
           subtotal,
           delivery_charge: deliveryCharge,
           total,
@@ -96,6 +111,7 @@ export default function Checkout() {
         .single();
 
       if (orderError) throw orderError;
+
 
       const orderItems = items.map((item) => ({
         order_id: order.id,
