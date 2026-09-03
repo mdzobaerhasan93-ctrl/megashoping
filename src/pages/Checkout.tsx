@@ -144,7 +144,11 @@ export default function Checkout() {
         `📍 *Address:* ${address}\n` +
         `🏙️ *City:* ${city === "dhaka" ? "Dhaka" : "Outside Dhaka"}\n` +
         `💳 *Payment:* ${paymentMethod.toUpperCase()}\n` +
+        (isPrepaid ? `🧾 *TrxID:* ${txnId}\n` : "") +
+        (isPrepaid && senderNumber ? `📲 *Sender:* ${senderNumber}\n` : "") +
+        (isPrepaid ? `⏳ *Payment Status:* Pending verification\n` : "") +
         (referralCode ? `🔗 *Referral:* ${referralCode}\n` : "") +
+
         `\n📦 *Order Items:*\n${orderItemsText}\n\n` +
         `💰 Subtotal: ৳${subtotal}\n` +
         `🚚 Delivery: ৳${deliveryCharge}\n` +
