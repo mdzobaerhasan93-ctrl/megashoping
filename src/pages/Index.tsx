@@ -6,6 +6,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useNewArrivals } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
 import ProductCard from "@/components/product/ProductCard";
+import AllProductsSection from "@/components/home/AllProductsSection";
+
 
 const Index = () => {
   const { products: newArrivals, loading } = useNewArrivals(6);
