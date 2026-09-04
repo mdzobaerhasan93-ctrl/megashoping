@@ -222,8 +222,39 @@ export default function Products() {
         <span className="text-foreground">{title}</span>
       </div>
 
+      {/* Mobile: compact category chips instead of a tall sidebar */}
+      <div className="lg:hidden -mx-4 px-4 mb-4">
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          <Link
+            to="/products"
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition-colors ${
+              !category
+                ? "bg-primary text-primary-foreground border-transparent"
+                : "bg-card text-foreground border-border"
+            }`}
+          >
+            All Products
+          </Link>
+          {categories.map((cat) => (
+            <Link
+              key={cat.id}
+              to={`/products?category=${cat.slug}`}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition-colors ${
+                category === cat.slug
+                  ? "bg-primary text-primary-foreground border-transparent"
+                  : "bg-card text-foreground border-border"
+              }`}
+            >
+              <span className="mr-1">{cat.icon}</span>
+              {cat.name}
+            </Link>
+          ))}
+        </div>
+      </div>
+
       <div className="flex flex-col lg:flex-row gap-6">
-        <aside className="lg:w-56 flex-shrink-0">
+        <aside className="hidden lg:block lg:w-56 flex-shrink-0">
+
           <div className="bg-card rounded-lg border border-border p-4 sticky top-36">
             <h3 className="font-display font-bold text-foreground mb-3">Categories</h3>
             <ul className="space-y-1">
