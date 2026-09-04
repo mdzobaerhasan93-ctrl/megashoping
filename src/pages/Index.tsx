@@ -67,6 +67,10 @@ const Index = () => {
         )}
       </section>
 
+      {/* All Products */}
+      <AllProductsSection />
+
+
       {/* Trust badges */}
       <section className="container py-8">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
