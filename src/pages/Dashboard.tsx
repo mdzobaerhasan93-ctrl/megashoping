@@ -146,9 +146,9 @@ export default function Dashboard() {
               <LogOut className="w-4 h-4" /> লগআউট
             </button>
           </nav>
-        </aside>
+        </div>
 
-        <section className="flex-1 min-w-0">
+        <section className="min-w-0">
           <Suspense
             fallback={
               <div className="flex justify-center py-12">
