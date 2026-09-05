@@ -22,7 +22,6 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const { user, isAdmin, loading, rolesLoaded, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState<Tab>("dashboard");
-  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     if (!loading && rolesLoaded && (!user || !isAdmin)) {
@@ -33,13 +32,8 @@ export default function AdminDashboard() {
 
   if (loading || !rolesLoaded)
     return (
-      <div className="min-h-screen bg-background flex">
-        <aside className="hidden lg:block w-64 bg-card border-r border-border p-4 space-y-3">
-          <Skeleton className="h-8 w-32" />
-          <Skeleton className="h-4 w-24" />
-          {Array.from({length: 6}).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-lg" />)}
-        </aside>
-        <div className="flex-1 p-6 space-y-4">
+      <div className="min-h-screen bg-background">
+        <div className="p-6 space-y-4">
           <Skeleton className="h-10 w-48" />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {Array.from({length: 3}).map((_, i) => <Skeleton key={i} className="h-28 rounded-lg" />)}
