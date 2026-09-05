@@ -107,10 +107,10 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-4">
-        {/* Sidebar / mobile chips */}
-        <aside className="lg:w-56 flex-shrink-0">
-          <nav className="flex lg:flex-col gap-2 overflow-x-auto lg:overflow-visible pb-1 -mx-4 px-4 lg:mx-0 lg:px-0">
+      <div className="flex flex-col gap-4">
+        {/* Top navigation chips — full width, no sidebar */}
+        <div>
+          <nav className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4">
             {SECTIONS.map((s) => {
               const active = section === s.id;
               return (
