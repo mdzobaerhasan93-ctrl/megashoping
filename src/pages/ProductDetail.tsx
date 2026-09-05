@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import BackButton from "@/components/ui/BackButton";
 import SEO from "@/components/seo/SEO";
-import { openExternalProduct } from "@/lib/externalClicks";
+
 import { ExternalLink } from "lucide-react";
 
 export default function ProductDetail() {
@@ -69,15 +69,6 @@ export default function ProductDetail() {
   const externalUrl = product.affiliateUrl || product.sourceUrl || null;
   const isExternal = product.productType === "external" && !!externalUrl;
   const platform = product.sourcePlatform || "Store";
-  const buyLabel = product.buttonText || `Buy on ${platform}`;
-
-  const handleExternalBuy = () => {
-    openExternalProduct({
-      productId: product.id,
-      url: externalUrl!,
-      sourcePlatform: product.sourcePlatform,
-    });
-  };
 
   // Generate affiliate link with referral code
   const getAffiliateLink = () => {
@@ -301,17 +292,7 @@ export default function ProductDetail() {
             </div>
           )}
 
-          {isExternal && (
-            <button
-              onClick={handleExternalBuy}
-              className="w-full flex items-center justify-center gap-2 px-6 py-3 mb-6 rounded-lg bg-accent text-accent-foreground font-bold text-sm hover:opacity-90 transition-opacity"
-            >
-              <ExternalLink className="w-5 h-5" />
-              {buyLabel}
-            </button>
-          )}
-
-          {!isExternal && product.stock > 0 && (
+          {product.stock > 0 && (
             <div className="flex items-center gap-4 mb-6">
               <div className="flex items-center border border-border rounded-lg">
                 <button onClick={() => setQty(Math.max(1, qty - 1))} className="p-2 hover:bg-muted transition-colors">
