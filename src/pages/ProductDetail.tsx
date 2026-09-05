@@ -69,15 +69,6 @@ export default function ProductDetail() {
   const externalUrl = product.affiliateUrl || product.sourceUrl || null;
   const isExternal = product.productType === "external" && !!externalUrl;
   const platform = product.sourcePlatform || "Store";
-  const buyLabel = product.buttonText || `Buy on ${platform}`;
-
-  const handleExternalBuy = () => {
-    openExternalProduct({
-      productId: product.id,
-      url: externalUrl!,
-      sourcePlatform: product.sourcePlatform,
-    });
-  };
 
   // Generate affiliate link with referral code
   const getAffiliateLink = () => {
