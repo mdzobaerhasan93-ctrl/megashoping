@@ -122,25 +122,14 @@ export default function ProductCard({ product, isWishlisted, onToggleWishlist }:
               <span className="text-base font-bold text-foreground">৳{product.price}</span>
             )}
           </div>
-          {isExternal ? (
+          {product.stock > 0 && (
             <button
-              onClick={handleExternalBuy}
-              className="flex items-center gap-1 px-2 py-1.5 rounded-full bg-accent text-accent-foreground text-[11px] font-bold hover:opacity-90 transition-opacity"
-              aria-label={buyLabel}
+              onClick={handleAddToCart}
+              className="p-2 rounded-full bg-gradient-primary text-primary-foreground hover:opacity-90 transition-opacity"
+              aria-label="Add to cart"
             >
-              <ExternalLink className="w-3 h-3" />
-              <span className="hidden sm:inline truncate max-w-[90px]">{buyLabel}</span>
+              <ShoppingCart className="w-4 h-4" />
             </button>
-          ) : (
-            product.stock > 0 && (
-              <button
-                onClick={handleAddToCart}
-                className="p-2 rounded-full bg-gradient-primary text-primary-foreground hover:opacity-90 transition-opacity"
-                aria-label="Add to cart"
-              >
-                <ShoppingCart className="w-4 h-4" />
-              </button>
-            )
           )}
         </div>
       </div>
