@@ -73,7 +73,7 @@ export default function ProductCard({ product, isWishlisted, onToggleWishlist }:
             {platform}
           </span>
         )}
-        {!isExternal && product.stock === 0 && (
+        {product.stock === 0 && (
           <div className="absolute inset-0 bg-foreground/50 flex items-center justify-center">
             <span className="px-3 py-1 bg-card text-foreground rounded font-bold text-sm">
               Out of Stock
