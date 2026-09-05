@@ -20,7 +20,6 @@ export default function ProductCard({ product, isWishlisted, onToggleWishlist }:
   const externalUrl = product.affiliateUrl || product.sourceUrl || null;
   const isExternal = product.productType === "external" && !!externalUrl;
   const platform = product.sourcePlatform || "Store";
-  const buyLabel = product.buttonText || `Buy on ${platform}`;
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -29,15 +28,6 @@ export default function ProductCard({ product, isWishlisted, onToggleWishlist }:
     toast.success(`${product.name} added to cart!`);
   };
 
-  const handleExternalBuy = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    openExternalProduct({
-      productId: product.id,
-      url: externalUrl!,
-      sourcePlatform: product.sourcePlatform,
-    });
-  };
 
   const handleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
