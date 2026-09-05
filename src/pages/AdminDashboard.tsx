@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import {
   Package, ShoppingCart, Users, DollarSign, LogOut, Image,
   UserCheck, Plus, Pencil, Trash2, X, Check, XCircle, Bell,
-  Menu, ChevronLeft, Upload, Search, CheckSquare, Square,
+  ChevronLeft, Upload, Search, CheckSquare, Square,
   Loader2, Star, MessageSquare, ExternalLink, CreditCard
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,7 +22,6 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const { user, isAdmin, loading, rolesLoaded, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState<Tab>("dashboard");
-  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     if (!loading && rolesLoaded && (!user || !isAdmin)) {
@@ -33,13 +32,8 @@ export default function AdminDashboard() {
 
   if (loading || !rolesLoaded)
     return (
-      <div className="min-h-screen bg-background flex">
-        <aside className="hidden lg:block w-64 bg-card border-r border-border p-4 space-y-3">
-          <Skeleton className="h-8 w-32" />
-          <Skeleton className="h-4 w-24" />
-          {Array.from({length: 6}).map((_, i) => <Skeleton key={i} className="h-10 w-full rounded-lg" />)}
-        </aside>
-        <div className="flex-1 p-6 space-y-4">
+      <div className="min-h-screen bg-background">
+        <div className="p-6 space-y-4">
           <Skeleton className="h-10 w-48" />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {Array.from({length: 3}).map((_, i) => <Skeleton key={i} className="h-28 rounded-lg" />)}
@@ -67,53 +61,37 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-background flex">
-      {sidebarOpen && (
-        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
-      )}
-
-      <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-card border-r border-border transform transition-transform lg:transform-none ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}>
-        <div className="flex items-center justify-between p-4 border-b border-border">
-          <div>
-            <h1 className="text-base font-display font-bold text-foreground">Admin Panel</h1>
-            <p className="text-[11px] text-muted-foreground">Mega Multi Shop</p>
-          </div>
-          <button onClick={() => setSidebarOpen(false)} className="lg:hidden p-1">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        <nav className="p-2 space-y-1">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => { setActiveTab(tab.id); setSidebarOpen(false); }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                activeTab === tab.id
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
-              }`}
-            >
-              <tab.icon className="w-4 h-4" />
-              {tab.label}
-            </button>
-          ))}
-        </nav>
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-border">
-          <button onClick={handleLogout} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
-            <LogOut className="w-4 h-4" /> Logout
-          </button>
-        </div>
-      </aside>
-
-      <div className="flex-1 min-w-0">
+    <div className="min-h-screen bg-background">
+      <div className="min-w-0">
         <div className="px-3 sm:px-6 pt-3">
           <BackButton />
         </div>
-        <header className="sticky top-0 z-30 bg-card border-b border-border px-4 py-3 flex items-center gap-3">
-          <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-1.5 rounded-lg hover:bg-muted">
-            <Menu className="w-5 h-5" />
-          </button>
-          <h2 className="text-base font-display font-bold text-foreground capitalize">{activeTab}</h2>
+        <header className="sticky top-0 z-30 bg-card border-b border-border">
+          <div className="px-4 py-3 flex items-center gap-3">
+            <div className="mr-auto">
+              <h1 className="text-base font-display font-bold text-foreground">Admin Panel</h1>
+              <p className="text-[11px] text-muted-foreground">Mega Multi Shop</p>
+            </div>
+            <button onClick={handleLogout} className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+              <LogOut className="w-4 h-4" /> Logout
+            </button>
+          </div>
+          <nav className="flex gap-1 overflow-x-auto px-3 pb-2">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                  activeTab === tab.id
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                }`}
+              >
+                <tab.icon className="w-4 h-4" />
+                {tab.label}
+              </button>
+            ))}
+          </nav>
         </header>
 
         <div className="p-3 sm:p-6">
