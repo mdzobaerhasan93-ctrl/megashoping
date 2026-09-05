@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import BackButton from "@/components/ui/BackButton";
 import SEO from "@/components/seo/SEO";
-import { openExternalProduct } from "@/lib/externalClicks";
+
 import { ExternalLink } from "lucide-react";
 
 export default function ProductDetail() {
