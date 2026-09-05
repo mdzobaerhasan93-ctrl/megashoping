@@ -3,7 +3,7 @@ import { ShoppingCart, Star, Heart, Package, ExternalLink } from "lucide-react";
 import { Product } from "@/types";
 import { useCart } from "@/context/CartContext";
 import { toast } from "sonner";
-import { openExternalProduct } from "@/lib/externalClicks";
+
 
 interface ProductCardProps {
   product: Product;
