@@ -34,9 +34,14 @@ export default function Cart() {
         <div className="lg:col-span-2 space-y-3">
           {items.map(({ product, quantity, selectedSize }) => (
             <div key={`${product.id}-${selectedSize || ''}`} className="bg-card rounded-lg border border-border p-4 flex gap-4">
-              <div className="w-20 h-20 bg-muted rounded flex-shrink-0 flex items-center justify-center text-xs text-muted-foreground text-center p-1">
-                {product.name.split(' ').slice(0, 2).join(' ')}
-              </div>
+              <Link to={`/product/${product.slug}`} className="w-20 h-20 bg-muted rounded flex-shrink-0 overflow-hidden flex items-center justify-center text-xs text-muted-foreground text-center p-1">
+                {product.images && product.images.length > 0 && product.images[0] ? (
+                  <img src={product.images[0]} alt={product.name} loading="lazy" className="w-full h-full object-cover" />
+                ) : (
+                  <span>{product.name.split(' ').slice(0, 2).join(' ')}</span>
+                )}
+              </Link>
+
               <div className="flex-1 min-w-0">
                 <Link to={`/product/${product.slug}`} className="font-medium text-sm text-foreground hover:text-primary line-clamp-1">
                   {product.name}
