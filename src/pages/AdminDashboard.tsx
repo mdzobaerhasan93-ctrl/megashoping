@@ -112,6 +112,79 @@ export default function AdminDashboard() {
   );
 }
 
+/* ── Live payment stat chip (auto-updating) ── */
+function LivePaymentStat({ onClick }: { onClick: () => void }) {
+  const [stat, setStat] = useState({ today: 0, total: 0, pending: 0, loading: true });
+
+  const load = useCallback(async () => {
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const { data } = await supabase
+      .from("orders")
+      .select("total, payment_amount, payment_status, payment_verified_at, created_at")
+      .neq("payment_method", "cod")
+      .limit(2000);
+    let today = 0, total = 0, pending = 0;
+    (data || []).forEach((o: any) => {
+      const amt = Number(o.payment_amount ?? o.total ?? 0);
+      if (o.payment_status === "paid") {
+        total += amt;
+        const when = new Date(o.payment_verified_at || o.created_at);
+        if (when >= startOfDay) today += amt;
+      } else if (o.payment_status !== "failed") {
+        pending += amt;
+      }
+    });
+    setStat({ today, total, pending, loading: false });
+  }, []);
+
+  useEffect(() => {
+    load();
+    const channel = supabase
+      .channel("live-payment-stat")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => load())
+      .subscribe();
+    const timer = setInterval(load, 30000);
+    return () => {
+      supabase.removeChannel(channel);
+      clearInterval(timer);
+    };
+  }, [load]);
+
+  const fmt = (n: number) => `৳${Math.round(n).toLocaleString("en-US")}`;
+
+  return (
+    <button
+      onClick={onClick}
+      title="আজকের ভেরিফাইড পেমেন্ট • মোট ভেরিফাইড • পেন্ডিং"
+      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-border bg-muted/40 hover:border-primary transition-colors whitespace-nowrap"
+    >
+      <span className="relative flex h-2 w-2">
+        <span className="absolute inline-flex h-full w-full rounded-full bg-success opacity-60 animate-ping" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+      </span>
+      {stat.loading ? (
+        <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
+      ) : (
+        <span className="flex items-center gap-2 text-[11px] leading-tight">
+          <span className="flex flex-col items-start">
+            <span className="text-muted-foreground">আজ</span>
+            <span className="font-bold text-success">{fmt(stat.today)}</span>
+          </span>
+          <span className="flex flex-col items-start">
+            <span className="text-muted-foreground">মোট</span>
+            <span className="font-bold text-primary">{fmt(stat.total)}</span>
+          </span>
+          <span className="flex flex-col items-start">
+            <span className="text-muted-foreground">পেন্ডিং</span>
+            <span className="font-bold text-warning">{fmt(stat.pending)}</span>
+          </span>
+        </span>
+      )}
+    </button>
+  );
+}
+
 /* ── Skeleton helpers ── */
 function CardSkeleton({ count = 3 }: { count?: number }) {
   return (
