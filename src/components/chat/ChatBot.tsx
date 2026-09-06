@@ -186,10 +186,10 @@ export default function ChatBot() {
       {/* Floating button */}
       <button
         onClick={() => setOpen(!open)}
-        className="fixed bottom-5 right-5 z-50 w-14 h-14 rounded-full bg-gradient-primary text-primary-foreground shadow-xl flex items-center justify-center hover:scale-105 transition-transform"
+        className="fixed bottom-8 right-5 z-50 w-11 h-11 rounded-full bg-gradient-primary text-primary-foreground shadow-xl flex items-center justify-center hover:scale-105 transition-transform"
         aria-label="Chat"
       >
-        {open ? <X size={24} /> : <MessageCircle size={24} />}
+        {open ? <X size={20} /> : <MessageCircle size={20} />}
         {resellerMode && !open && (
           <span className="absolute -top-1 -right-1 bg-accent text-accent-foreground text-[10px] font-bold rounded-full px-1.5 py-0.5 flex items-center gap-0.5">
             <Sparkles size={10} /> AI
