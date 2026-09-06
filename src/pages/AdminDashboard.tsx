@@ -76,20 +76,22 @@ export default function AdminDashboard() {
               <LogOut className="w-4 h-4" /> Logout
             </button>
           </div>
-          <nav className="flex gap-1 overflow-x-auto px-3 pb-2">
+          <nav className="flex items-center gap-1 overflow-x-auto px-3 pb-2">
             {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-                  activeTab === tab.id
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                }`}
-              >
-                <tab.icon className="w-4 h-4" />
-                {tab.label}
-              </button>
+              <div key={tab.id} className="flex items-center gap-1">
+                <button
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                    activeTab === tab.id
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                  }`}
+                >
+                  <tab.icon className="w-4 h-4" />
+                  {tab.label}
+                </button>
+                {tab.id === "payments" && <LivePaymentStat onClick={() => setActiveTab("payments")} />}
+              </div>
             ))}
           </nav>
         </header>
