@@ -1,4 +1,4 @@
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { Star, ShoppingCart, Minus, Plus, ChevronLeft, Heart, Share2, Copy, MessageCircle, Loader2, Send } from "lucide-react";
 import { useProductBySlug, useRelatedProducts } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
@@ -55,6 +55,7 @@ export default function ProductDetail() {
     ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
     : 0;
 
+  const navigate = useNavigate();
   const handleAdd = () => {
     if (product.sizes && product.sizes.length > 0 && !selectedSize) {
       toast.error("Please select a size");
@@ -305,10 +306,23 @@ export default function ProductDetail() {
               </div>
               <button
                 onClick={handleAdd}
-                className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-gradient-primary text-primary-foreground font-bold text-sm hover:opacity-90 transition-opacity"
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg border-2 border-primary text-primary font-bold text-sm hover:bg-primary/10 transition-colors"
               >
                 <ShoppingCart className="w-5 h-5" />
                 Add to Cart
+              </button>
+              <button
+                onClick={() => {
+                  if (product.sizes && product.sizes.length > 0 && !selectedSize) {
+                    toast.error("Please select a size");
+                    return;
+                  }
+                  addToCart(product, qty, selectedSize);
+                  navigate("/checkout");
+                }}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-gradient-primary text-primary-foreground font-bold text-sm hover:opacity-90 transition-opacity"
+              >
+                ⚡ এখনই কিনুন
               </button>
             </div>
           )}
