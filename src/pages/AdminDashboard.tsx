@@ -8,14 +8,15 @@ import {
   Package, ShoppingCart, Users, DollarSign, LogOut, Image,
   UserCheck, Plus, Pencil, Trash2, X, Check, XCircle, Bell,
   ChevronLeft, Upload, Search, CheckSquare, Square,
-  Loader2, Star, MessageSquare, ExternalLink, CreditCard
+  Loader2, Star, MessageSquare, ExternalLink, CreditCard, Ticket
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import BackButton from "@/components/ui/BackButton";
 import ImportProductDialog from "@/components/import/ImportProductDialog";
 import UniversalImportDialog from "@/components/import/UniversalImportDialog";
+import CouponsTab from "@/components/admin/CouponsTab";
 
-type Tab = "dashboard" | "products" | "orders" | "payments" | "banners" | "resellers" | "notifications" | "reviews";
+type Tab = "dashboard" | "products" | "orders" | "payments" | "coupons" | "banners" | "resellers" | "notifications" | "reviews";
 
 
 export default function AdminDashboard() {
@@ -53,6 +54,7 @@ export default function AdminDashboard() {
     { id: "products" as Tab, label: "Products", icon: Package },
     { id: "orders" as Tab, label: "Orders", icon: ShoppingCart },
     { id: "payments" as Tab, label: "Payments", icon: CreditCard },
+    { id: "coupons" as Tab, label: "Coupons", icon: Ticket },
 
     { id: "banners" as Tab, label: "Banners", icon: Image },
     { id: "resellers" as Tab, label: "Resellers", icon: UserCheck },
@@ -101,6 +103,7 @@ export default function AdminDashboard() {
           {activeTab === "products" && <ProductsTab />}
           {activeTab === "orders" && <OrdersTab />}
           {activeTab === "payments" && <PaymentsTab />}
+          {activeTab === "coupons" && <CouponsTab />}
 
           {activeTab === "banners" && <BannersTab />}
           {activeTab === "resellers" && <ResellersTab />}

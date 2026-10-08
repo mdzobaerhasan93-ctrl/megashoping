@@ -32,6 +32,9 @@ export default function Checkout() {
   const [senderNumber, setSenderNumber] = useState("");
   const [paySettings, setPaySettings] = useState<PaymentSettings | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; amount: number } | null>(null);
+  const [couponLoading, setCouponLoading] = useState(false);
 
   // Capture referral code from URL or localStorage
   const [referralCode, setReferralCode] = useState("");
@@ -49,7 +52,24 @@ export default function Checkout() {
   }, []);
 
   const deliveryCharge = city === "dhaka" ? 100 : 150;
-  const total = subtotal + deliveryCharge;
+  const discount = coupon && subtotal >= 0 ? coupon.amount : 0;
+  const total = subtotal - discount + deliveryCharge;
+
+  const applyCoupon = async () => {
+    const code = couponInput.trim();
+    if (!code) return;
+    setCouponLoading(true);
+    const { data, error } = await supabase.rpc("validate_coupon" as any, { _code: code, _subtotal: subtotal } as any);
+    setCouponLoading(false);
+    if (error) {
+      const m = error.message.match(/min_order:(\d+)/);
+      toast.error(m ? `এই কুপনের জন্য কমপক্ষে ৳${m[1]} কেনাকাটা করতে হবে` : "কুপন কোডটি সঠিক নয় বা মেয়াদ শেষ");
+      setCoupon(null);
+      return;
+    }
+    setCoupon({ code: code.toUpperCase(), amount: Number(data) });
+    toast.success(`কুপন প্রয়োগ হয়েছে — ৳${Number(data)} ছাড়!`);
+  };
   const isPrepaid = paymentMethod !== "cod";
 
 
@@ -102,6 +122,7 @@ export default function Checkout() {
           payment_sender_number: isPrepaid ? senderNumber.trim().slice(0, 20) || null : null,
           payment_amount: isPrepaid ? total : null,
           subtotal,
+          discount,
           delivery_charge: deliveryCharge,
           total,
           user_id: user?.id || null,
@@ -151,6 +172,7 @@ export default function Checkout() {
 
         `\n📦 *Order Items:*\n${orderItemsText}\n\n` +
         `💰 Subtotal: ৳${subtotal}\n` +
+        (discount > 0 ? `🎟️ Coupon ${coupon?.code}: -৳${discount}\n` : "") +
         `🚚 Delivery: ৳${deliveryCharge}\n` +
         `✅ *Total: ৳${total}*`;
 
@@ -277,10 +299,29 @@ export default function Checkout() {
                 </div>
               ))}
             </div>
+            <div className="flex gap-2 mb-4">
+              <input type="text" value={couponInput} onChange={(e) => setCouponInput(e.target.value)}
+                placeholder="কুপন কোড" maxLength={30}
+                className="flex-1 px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm uppercase focus:outline-none focus:ring-2 focus:ring-ring" />
+              {coupon ? (
+                <button type="button" onClick={() => { setCoupon(null); setCouponInput(""); }}
+                  className="px-3 py-2 rounded-lg border border-border text-sm font-medium">বাতিল</button>
+              ) : (
+                <button type="button" onClick={applyCoupon} disabled={couponLoading}
+                  className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-bold disabled:opacity-50">
+                  {couponLoading ? "..." : "প্রয়োগ"}
+                </button>
+              )}
+            </div>
             <div className="border-t border-border pt-3 space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal</span><span>৳{subtotal}</span>
               </div>
+              {discount > 0 && (
+                <div className="flex justify-between text-primary font-medium">
+                  <span>Coupon ({coupon?.code})</span><span>-৳{discount}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Delivery</span><span>৳{deliveryCharge}</span>
               </div>
