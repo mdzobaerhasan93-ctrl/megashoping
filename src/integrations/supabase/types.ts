@@ -284,6 +284,7 @@ export type Database = {
           payment_amount: number | null
           payment_method: string
           payment_note: string | null
+          payment_proof: string | null
           payment_rejected_reason: string | null
           payment_sender_number: string | null
           payment_status: string
@@ -310,6 +311,7 @@ export type Database = {
           payment_amount?: number | null
           payment_method: string
           payment_note?: string | null
+          payment_proof?: string | null
           payment_rejected_reason?: string | null
           payment_sender_number?: string | null
           payment_status?: string
@@ -336,6 +338,7 @@ export type Database = {
           payment_amount?: number | null
           payment_method?: string
           payment_note?: string | null
+          payment_proof?: string | null
           payment_rejected_reason?: string | null
           payment_sender_number?: string | null
           payment_status?: string
