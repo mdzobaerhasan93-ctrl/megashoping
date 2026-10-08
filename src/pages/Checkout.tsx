@@ -32,6 +32,9 @@ export default function Checkout() {
   const [senderNumber, setSenderNumber] = useState("");
   const [paySettings, setPaySettings] = useState<PaymentSettings | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; amount: number } | null>(null);
+  const [couponLoading, setCouponLoading] = useState(false);
 
   // Capture referral code from URL or localStorage
   const [referralCode, setReferralCode] = useState("");
@@ -49,7 +52,24 @@ export default function Checkout() {
   }, []);
 
   const deliveryCharge = city === "dhaka" ? 100 : 150;
-  const total = subtotal + deliveryCharge;
+  const discount = coupon && subtotal >= 0 ? coupon.amount : 0;
+  const total = subtotal - discount + deliveryCharge;
+
+  const applyCoupon = async () => {
+    const code = couponInput.trim();
+    if (!code) return;
+    setCouponLoading(true);
+    const { data, error } = await supabase.rpc("validate_coupon" as any, { _code: code, _subtotal: subtotal } as any);
+    setCouponLoading(false);
+    if (error) {
+      const m = error.message.match(/min_order:(\d+)/);
+      toast.error(m ? `এই কুপনের জন্য কমপক্ষে ৳${m[1]} কেনাকাটা করতে হবে` : "কুপন কোডটি সঠিক নয় বা মেয়াদ শেষ");
+      setCoupon(null);
+      return;
+    }
+    setCoupon({ code: code.toUpperCase(), amount: Number(data) });
+    toast.success(`কুপন প্রয়োগ হয়েছে — ৳${Number(data)} ছাড়!`);
+  };
   const isPrepaid = paymentMethod !== "cod";
 
 
