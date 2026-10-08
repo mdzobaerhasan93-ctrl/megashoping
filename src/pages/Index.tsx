@@ -7,6 +7,7 @@ import { useNewArrivals } from "@/hooks/useProducts";
 import { useWishlist } from "@/hooks/useWishlist";
 import ProductCard from "@/components/product/ProductCard";
 import AllProductsSection from "@/components/home/AllProductsSection";
+import FlashSaleCountdown from "@/components/home/FlashSaleCountdown";
 
 
 const Index = () => {
@@ -28,7 +29,8 @@ const Index = () => {
       <div className="container py-4">
         <div className="bg-gradient-primary rounded-xl p-5 sm:p-8 text-primary-foreground text-center">
           <h2 className="text-xl sm:text-3xl font-display font-extrabold mb-2">⚡ Flash Sale Live!</h2>
-          <p className="text-sm sm:text-base opacity-90 mb-4">Limited time offers - grab before they're gone!</p>
+          <p className="text-sm sm:text-base opacity-90 mb-3">আজকের অফার শেষ হতে বাকি:</p>
+          <FlashSaleCountdown />
           <Link
             to="/products"
             className="inline-block px-5 py-2.5 rounded-lg bg-accent text-accent-foreground font-bold text-sm hover:opacity-90 transition-opacity"
