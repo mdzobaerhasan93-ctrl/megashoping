@@ -17,6 +17,23 @@ const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   bank: "🏦 Bank Transfer",
 };
 
+// Shrinks an uploaded screenshot to a small JPEG data URL (stored in the database).
+const compressImage = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = img.width * scale;
+      c.height = img.height * scale;
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL("image/jpeg", 0.7));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+
 export default function Checkout() {
   const { items, subtotal, clearCart } = useCart();
   const { user } = useAuth();
@@ -32,6 +49,7 @@ export default function Checkout() {
   const [senderNumber, setSenderNumber] = useState("");
   const [paySettings, setPaySettings] = useState<PaymentSettings | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [proof, setProof] = useState<string | null>(null);
   const [couponInput, setCouponInput] = useState("");
   const [coupon, setCoupon] = useState<{ code: string; amount: number } | null>(null);
   const [couponLoading, setCouponLoading] = useState(false);
@@ -121,6 +139,7 @@ export default function Checkout() {
           payment_txn_id: isPrepaid ? txnId.trim().slice(0, 60) : null,
           payment_sender_number: isPrepaid ? senderNumber.trim().slice(0, 20) || null : null,
           payment_amount: isPrepaid ? total : null,
+          payment_proof: isPrepaid ? proof : null,
           subtotal,
           discount,
           delivery_charge: deliveryCharge,
@@ -273,6 +292,17 @@ export default function Checkout() {
                   <input type="text" value={txnId} onChange={(e) => setTxnId(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring text-sm"
                     placeholder="যেমন: 9F7HJ2K1LM" required maxLength={60} />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1">পেমেন্টের স্ক্রিনশট (ঐচ্ছিক)</label>
+                  <input type="file" accept="image/*"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return setProof(null);
+                      try { setProof(await compressImage(f)); } catch { toast.error("ছবি পড়া যায়নি"); }
+                    }}
+                    className="w-full text-sm text-foreground file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-primary file:text-primary-foreground" />
+                  {proof && <img src={proof} alt="Payment proof" className="mt-2 w-24 h-24 object-cover rounded border border-border" />}
                 </div>
                 {paymentMethod !== "bank" && (
                   <div>

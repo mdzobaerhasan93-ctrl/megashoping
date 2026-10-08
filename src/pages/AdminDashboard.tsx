@@ -1743,7 +1743,7 @@ function PaymentsTab() {
     setLoading(true);
     const { data } = await supabase
       .from("orders")
-      .select("id, tracking_id, full_name, phone, total, payment_method, payment_status, payment_txn_id, payment_sender_number, payment_amount, payment_verified_at, payment_rejected_reason, created_at")
+      .select("id, tracking_id, full_name, phone, total, payment_method, payment_status, payment_txn_id, payment_sender_number, payment_amount, payment_verified_at, payment_rejected_reason, payment_proof, created_at" as any)
       .neq("payment_method", "cod")
       .order("created_at", { ascending: false })
       .limit(500);
@@ -1898,6 +1898,11 @@ function PaymentsTab() {
                       {o.payment_sender_number ? ` • from ${o.payment_sender_number}` : ""}
                     </p>
                     <p className="text-xs text-foreground font-semibold mt-1">৳{Number(o.payment_amount ?? o.total).toLocaleString("en-US")}</p>
+                    {o.payment_proof && (
+                      <a href={o.payment_proof} target="_blank" rel="noreferrer" className="inline-block mt-2">
+                        <img src={o.payment_proof} alt="Payment proof" className="w-20 h-20 object-cover rounded border border-border" />
+                      </a>
+                    )}
                     {st === "failed" && o.payment_rejected_reason && (
                       <p className="text-[11px] text-destructive mt-1">কারণ: {o.payment_rejected_reason}</p>
                     )}

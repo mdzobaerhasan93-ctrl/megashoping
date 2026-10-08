@@ -77,6 +77,39 @@ export type Database = {
         }
         Relationships: []
       }
+      coupons: {
+        Row: {
+          code: string
+          created_at: string
+          discount_type: string
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          min_order: number
+          value: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          discount_type?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          min_order?: number
+          value: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          discount_type?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          min_order?: number
+          value?: number
+        }
+        Relationships: []
+      }
       external_clicks: {
         Row: {
           created_at: string
@@ -912,6 +945,10 @@ export type Database = {
       }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      validate_coupon: {
+        Args: { _code: string; _subtotal: number }
+        Returns: number
+      }
     }
     Enums: {
       app_role: "admin" | "user" | "reseller" | "super_admin"
