@@ -15,6 +15,7 @@ import BackButton from "@/components/ui/BackButton";
 import ImportProductDialog from "@/components/import/ImportProductDialog";
 import UniversalImportDialog from "@/components/import/UniversalImportDialog";
 import CouponsTab from "@/components/admin/CouponsTab";
+import ResellerPayoutStats from "@/components/admin/ResellerPayoutStats";
 
 type Tab = "dashboard" | "products" | "orders" | "payments" | "coupons" | "banners" | "resellers" | "notifications" | "reviews";
 
@@ -1843,6 +1844,7 @@ function PaymentsTab() {
 
   return (
     <div className="space-y-5">
+      <ResellerPayoutStats />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
         {cards.map((c) => (
           <div key={c.label} className="bg-card border border-border rounded-lg p-3">
