@@ -13,6 +13,7 @@ import {
   ShoppingCart,
   LogOut,
   Loader2,
+  Store,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import BackButton from "@/components/ui/BackButton";
@@ -25,11 +26,13 @@ const DashboardAddresses = lazy(() => import("@/components/dashboard/DashboardAd
 const DashboardReviews = lazy(() => import("@/components/dashboard/DashboardReviews"));
 const DashboardNotifications = lazy(() => import("@/components/dashboard/DashboardNotifications"));
 const DashboardSecurity = lazy(() => import("@/components/dashboard/DashboardSecurity"));
+const DashboardReseller = lazy(() => import("@/components/dashboard/DashboardReseller"));
 const DashboardSettings = lazy(() => import("@/components/dashboard/DashboardSettings"));
 
 const SECTIONS = [
   { id: "", label: "ড্যাশবোর্ড", icon: LayoutDashboard },
   { id: "orders", label: "আমার অর্ডার", icon: Package },
+  { id: "reseller", label: "রিসেলার ড্যাশবোর্ড", icon: Store },
   { id: "wishlist", label: "উইশলিস্ট", icon: Heart },
   { id: "addresses", label: "সেভড অ্যাড্রেস", icon: MapPin },
   { id: "reviews", label: "আমার রিভিউ", icon: Star },
@@ -68,6 +71,8 @@ export default function Dashboard() {
         return <DashboardNotifications userId={user.id} />;
       case "security":
         return <DashboardSecurity />;
+      case "reseller":
+        return <DashboardReseller userId={user.id} />;
       case "settings":
         return <DashboardSettings userId={user.id} />;
       default:
