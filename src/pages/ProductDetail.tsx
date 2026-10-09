@@ -357,12 +357,28 @@ export default function ProductDetail() {
 }
 
 /* ── Reviews Section ── */
+const compressReviewImage = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 800 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = img.width * s; c.height = img.height * s;
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL("image/jpeg", 0.75));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+
 function ReviewsSection({ productId }: { productId: string }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   const { data: reviews = [], isLoading } = useQuery({
@@ -399,7 +415,8 @@ function ReviewsSection({ productId }: { productId: string }) {
       user_name: profile?.full_name || user.email?.split("@")[0] || "Customer",
       rating,
       comment: comment.trim() || null,
-    });
+      images,
+    } as any);
 
     if (error) {
       toast.error(error.message);
@@ -407,6 +424,7 @@ function ReviewsSection({ productId }: { productId: string }) {
       toast.success("Review submitted!");
       setRating(0);
       setComment("");
+      setImages([]);
       queryClient.invalidateQueries({ queryKey: ["reviews", productId] });
     }
     setSubmitting(false);
@@ -464,6 +482,32 @@ function ReviewsSection({ productId }: { productId: string }) {
           rows={2}
           className="w-full px-3 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring mb-3"
         />
+        <div className="mb-3">
+          <label className="text-xs text-muted-foreground block mb-1">পণ্যের ছবি যোগ করুন (সর্বোচ্চ ৩টি, ঐচ্ছিক)</label>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={async (e) => {
+              const files = Array.from(e.target.files || []).slice(0, 3 - images.length);
+              try {
+                const out = await Promise.all(files.map(compressReviewImage));
+                setImages((p) => [...p, ...out].slice(0, 3));
+              } catch { toast.error("ছবি পড়া যায়নি"); }
+              e.target.value = "";
+            }}
+            className="text-xs"
+          />
+          {images.length > 0 && (
+            <div className="flex gap-2 mt-2">
+              {images.map((src, k) => (
+                <button key={k} type="button" onClick={() => setImages((p) => p.filter((_, i) => i !== k))} title="সরান">
+                  <img src={src} alt="" className="w-16 h-16 object-cover rounded-md border border-border" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <button
           onClick={handleSubmit}
           disabled={submitting || rating === 0}
@@ -504,6 +548,15 @@ function ReviewsSection({ productId }: { productId: string }) {
                 </span>
               </div>
               {review.comment && <p className="text-sm text-muted-foreground">{review.comment}</p>}
+              {(review as any).images?.length > 0 && (
+                <div className="flex gap-2 mt-2 flex-wrap">
+                  {(review as any).images.map((src: string, k: number) => (
+                    <a key={k} href={src} target="_blank" rel="noreferrer">
+                      <img src={src} alt="রিভিউ ছবি" className="w-20 h-20 object-cover rounded-md border border-border" />
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </div>
