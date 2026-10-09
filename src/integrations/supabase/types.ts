@@ -739,6 +739,7 @@ export type Database = {
           comment: string | null
           created_at: string
           id: string
+          images: string[]
           product_id: string
           rating: number
           user_id: string | null
@@ -748,6 +749,7 @@ export type Database = {
           comment?: string | null
           created_at?: string
           id?: string
+          images?: string[]
           product_id: string
           rating: number
           user_id?: string | null
@@ -757,6 +759,7 @@ export type Database = {
           comment?: string | null
           created_at?: string
           id?: string
+          images?: string[]
           product_id?: string
           rating?: number
           user_id?: string | null
