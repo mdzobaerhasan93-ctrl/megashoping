@@ -215,7 +215,7 @@ export default function ResellerDashboard() {
   };
 
   const totalWithdrawnPaid = withdrawals.filter((w) => w.status === "paid").reduce((s: number, w: any) => s + Number(w.amount), 0);
-  const totalWithdrawnPending = withdrawals.filter((w) => w.status === "pending").reduce((s: number, w: any) => s + Number(w.amount), 0);
+  const totalWithdrawnPending = withdrawals.filter((w) => w.status === "pending" || w.status === "approved").reduce((s: number, w: any) => s + Number(w.amount), 0);
   const availableBalance = totalEarned - totalWithdrawnPaid - totalWithdrawnPending;
   const totalCredits = credits.reduce((s: number, x: any) => s + Number(x.amount), 0);
   const totalCommission = commissions.reduce((s: number, x: any) => s + Number(x.commission_amount), 0);
@@ -607,6 +607,7 @@ export default function ResellerDashboard() {
                 <div>
                   <p className="font-medium text-foreground text-sm">৳{w.amount}</p>
                   <p className="text-xs text-muted-foreground">{new Date(w.requested_at).toLocaleDateString()} • {w.payment_method}</p>
+                  {w.status === "paid" && w.transaction_id && <p className="text-xs font-mono text-success">TrxID: {w.transaction_id}</p>}
                 </div>
                 <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                   w.status === "paid" ? "bg-success/10 text-success" : w.status === "approved" ? "bg-info/10 text-info" : w.status === "rejected" ? "bg-destructive/10 text-destructive" : "bg-warning/10 text-warning"

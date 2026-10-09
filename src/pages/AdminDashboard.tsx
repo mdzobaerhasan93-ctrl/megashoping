@@ -1220,11 +1220,36 @@ function ResellersTab() {
   const handleWithdrawalStatus = async (id: string, status: string) => {
     const w = withdrawals.find((x) => x.id === id);
     if (!w) return;
+    let trxId: string | null = null;
+    if (status === "paid") {
+      const input = window.prompt(
+        `${(w.payment_method || "bKash/Nagad").toUpperCase()} (${w.payment_details || "নম্বর নেই"}) এ ৳${w.amount} পাঠানোর পর TrxID লিখুন:`,
+        ""
+      );
+      if (input === null) return;
+      trxId = input.trim();
+      if (!trxId) return toast.error("TrxID দিতে হবে");
+    }
     const note = window.prompt(`Optional note for ${status}:`, "") || null;
     const update: any = { status };
-    if (status === "paid") update.processed_at = new Date().toISOString();
+    if (status === "paid") {
+      update.processed_at = new Date().toISOString();
+      update.transaction_id = trxId;
+    }
     const { error } = await supabase.from("reseller_withdrawals").update(update).eq("id", id);
     if (error) return toast.error(error.message);
+    const notifMessage =
+      status === "paid"
+        ? `৳${w.amount} আপনার ${w.payment_method || ""} নম্বরে পাঠানো হয়েছে। TrxID: ${trxId}`
+        : status === "approved"
+        ? `আপনার ৳${w.amount} উইথড্র রিকোয়েস্ট অনুমোদিত হয়েছে। শীঘ্রই টাকা পাঠানো হবে।`
+        : `আপনার ৳${w.amount} উইথড্র রিকোয়েস্ট বাতিল হয়েছে।${note ? " কারণ: " + note : ""}`;
+    await supabase.from("notifications").insert({
+      user_id: w.reseller_id,
+      title: status === "paid" ? "টাকা পাঠানো হয়েছে 💸" : status === "approved" ? "উইথড্র অনুমোদিত" : "উইথড্র বাতিল",
+      message: notifMessage,
+      type: "withdrawal",
+    });
     const adminName = user?.user_metadata?.full_name || user?.email || "admin";
     await supabase.from("withdrawal_audit_logs" as any).insert({
       withdrawal_id: id,
@@ -1443,6 +1468,7 @@ function ResellersTab() {
                                   {w.payment_details && <p className="text-xs text-muted-foreground break-words">{w.payment_details}</p>}
                                   <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">Req: {new Date(w.requested_at).toLocaleString()}</p>
                                   {w.processed_at && <p className="text-[11px] sm:text-xs text-muted-foreground">Done: {new Date(w.processed_at).toLocaleString()}</p>}
+                                  {w.transaction_id && <p className="text-[11px] sm:text-xs font-mono text-success">TrxID: {w.transaction_id}</p>}
                                   <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium ${statusColors[w.status]}`}>{w.status}</span>
                                 </div>
                                 <div className="flex gap-1.5 flex-wrap sm:justify-end">

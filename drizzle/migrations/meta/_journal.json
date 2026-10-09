@@ -15,6 +15,13 @@
       "when": 1788399368829,
       "tag": "0001_manual_payment_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791519156905,
+      "tag": "0002_withdrawal_transaction_id",
+      "breakpoints": true
     }
   ]
 }

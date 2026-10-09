@@ -21,7 +21,7 @@ export default function ResellerPayoutStats() {
       const sum = (rows: any[] | null, k: string) => (rows || []).reduce((a, r) => a + Number(r[k] || 0), 0);
       const ws = (w.data || []) as any[];
       const paidRows = ws.filter((x) => x.status === "paid");
-      const pendRows = ws.filter((x) => x.status === "pending");
+      const pendRows = ws.filter((x) => x.status === "pending" || x.status === "approved");
       setS({
         commission: sum(c.data, "commission_amount"),
         credits: sum(cr.data, "amount"),
