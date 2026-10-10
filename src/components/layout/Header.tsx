@@ -5,6 +5,7 @@ import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { categories } from "@/data/categories";
 import ImageSearchDialog from "@/components/search/ImageSearchDialog";
+import AppDownloadButton from "@/components/layout/AppDownloadButton";
 
 export default function Header() {
   const { totalItems } = useCart();
@@ -76,6 +77,7 @@ export default function Header() {
             </div>
           </form>
 
+          <AppDownloadButton className="hidden md:flex items-center gap-1.5 px-3 py-2 bg-gradient-primary text-primary-foreground text-sm font-bold rounded-lg hover:opacity-90 transition-opacity" />
           {user && (
             <>
               <Link to="/dashboard" className="hidden md:flex items-center gap-1 text-sm font-medium text-foreground hover:text-primary" title="Dashboard">
@@ -170,6 +172,9 @@ export default function Header() {
                 <span>{cat.name}</span>
               </Link>
             ))}
+            <div className="px-4 pt-2">
+              <AppDownloadButton className="flex w-full items-center justify-center gap-2 px-4 py-3 bg-gradient-primary text-primary-foreground text-sm font-bold rounded-lg hover:opacity-90 transition-opacity" />
+            </div>
           </div>
         </div>
       )}

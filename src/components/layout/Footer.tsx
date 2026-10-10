@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import AppDownloadButton from "@/components/layout/AppDownloadButton";
 
 export default function Footer() {
   return (
@@ -12,6 +13,9 @@ export default function Footer() {
             <p className="text-sm leading-relaxed">
               Bangladesh's premier multi-vendor marketplace. Quality products, best prices, fast delivery.
             </p>
+            <div className="mt-4">
+              <AppDownloadButton className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-primary text-primary-foreground text-sm font-bold rounded-lg hover:opacity-90 transition-opacity" />
+            </div>
           </div>
           <div>
             <h4 className="font-semibold text-primary-foreground mb-3">Quick Links</h4>
