@@ -127,9 +127,11 @@ export default function Checkout() {
     setSubmitting(true);
 
     try {
-      const { data: order, error: orderError } = await supabase
+      const newOrderId = crypto.randomUUID();
+      const { error: orderError } = await supabase
         .from("orders")
         .insert({
+          id: newOrderId,
           full_name: fullName.trim().slice(0, 100),
           phone: phone.trim().slice(0, 11),
           address: address.trim().slice(0, 500),
@@ -146,11 +148,11 @@ export default function Checkout() {
           total,
           user_id: user?.id || null,
           referral_code: referralCode || null,
-        })
-        .select("id, tracking_id")
-        .single();
+        });
 
       if (orderError) throw orderError;
+      const { data: tid } = await supabase.rpc("order_tracking_id" as any, { _id: newOrderId });
+      const order = { id: newOrderId, tracking_id: (tid as string) || "" };
 
 
       const orderItems = items.map((item) => ({
