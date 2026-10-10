@@ -7,7 +7,7 @@ interface Props {
   label?: string;
 }
 
-export default function AppDownloadButton({ className = "", label = "️ডাউনলোড" অ্যাপ }: Props) {
+export default function AppDownloadButton({ className = "", label = "অ্যাপ ডাউনলোড" }: Props) {
   const { canInstall, promptInstall, isStandalone, isIOS } = useInstallApp();
 
   if (isStandalone) return null;
@@ -15,13 +15,13 @@ export default function AppDownloadButton({ className = "", label = "️ডা�
   const handleClick = async () => {
     if (canInstall) {
       const accepted = await promptInstall();
-      if (accepted) toast.success�("�অ্যাপ ইনস্টল হয়ে গেছে! 🎉");
+      if (accepted) toast.success("অ্যাপ ইনস্টল হয়ে গেছে! 🎉");
       return;
     }
     if (isIOS) {
       toast("সাফারিতে নিচের Share (⬆) বাটনে চাপ দিয়ে Add to Home Screen সিলেক্ট করুন।");
     } else {
-      toast("�ব্রাউজারের মেনু থেকে Install app / অ্যাপ ইনস্টল অপশনে চাপ দিন।");
+      toast("ব্রাউজারের মেনু থেকে Install app অপশনে চাপ দিন।");
     }
   };
 
