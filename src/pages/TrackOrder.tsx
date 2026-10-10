@@ -87,16 +87,20 @@ export default function TrackOrder() {
     setOrder(null);
     setItems([]);
     setShowSuggest(false);
-    const { data, error: err } = await supabase
-      .from("orders")
-      .select("*")
-      .eq("tracking_id", q)
-      .maybeSingle();
+    const { data, error: err } = await supabase.rpc("track_order" as any, { _tracking_id: q });
     if (err) setError("Something went wrong. Please try again.");
     else if (!data) setError("No order found with this tracking ID. Please check and try again.");
     else {
-      setOrder(data);
-      await fetchOrderItems(data.id);
+      const d = data as any;
+      setOrder(d);
+      const list = (d.items || []) as OrderItem[];
+      const ids = list.map((r) => r.product_id).filter(Boolean) as string[];
+      if (ids.length) {
+        const { data: prods } = await supabase.from("products").select("id, slug").in("id", ids);
+        const slugMap = new Map((prods || []).map((p: any) => [p.id, p.slug]));
+        list.forEach((it) => { if (it.product_id) it.slug = slugMap.get(it.product_id) || null; });
+      }
+      setItems(list);
     }
     setLoading(false);
   };
