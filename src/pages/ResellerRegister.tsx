@@ -61,14 +61,10 @@ export default function ResellerRegister() {
     }
     setLoading(true);
     
-    // 1. Insert registration record
+    // 1. Insert registration record (safe to retry: an existing record is kept as-is)
     const { error } = await supabase.from("reseller_registrations").insert({ user_id: user.id, status: "approved" });
-    if (error) {
-      if (error.message.includes("duplicate") || error.code === "23505") {
-        toast.error("আপনি ইতিমধ্যে রেজিস্ট্রেশন করেছেন");
-      } else {
-        toast.error(error.message);
-      }
+    if (error && !(error.message.includes("duplicate") || error.code === "23505")) {
+      toast.error(error.message);
       setLoading(false);
       return;
     }
