@@ -5,20 +5,31 @@ type BIPEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
+// Capture the install event globally so buttons mounted later (e.g. mobile menu) can still use it.
+let globalDeferred: BIPEvent | null = null;
+const listeners = new Set<(e: BIPEvent | null) => void>();
+const emit = () => listeners.forEach((l) => l(globalDeferred));
+
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    globalDeferred = e as BIPEvent;
+    emit();
+  });
+  window.addEventListener("appinstalled", () => {
+    globalDeferred = null;
+    emit();
+  });
+}
+
 export function useInstallApp() {
-  const [deferred, setDeferred] = useState<BIPEvent | null>(null);
+  const [deferred, setDeferred] = useState<BIPEvent | null>(globalDeferred);
 
   useEffect(() => {
-    const onBIP = (e: Event) => {
-      e.preventDefault();
-      setDeferred(e as BIPEvent);
-    };
-    const onInstalled = () => setDeferred(null);
-    window.addEventListener("beforeinstallprompt", onBIP);
-    window.addEventListener("appinstalled", onInstalled);
+    listeners.add(setDeferred);
+    setDeferred(globalDeferred);
     return () => {
-      window.removeEventListener("beforeinstallprompt", onBIP);
-      window.removeEventListener("appinstalled", onInstalled);
+      listeners.delete(setDeferred);
     };
   }, []);
 
@@ -33,10 +44,12 @@ export function useInstallApp() {
     !/crios|fxios/i.test(navigator.userAgent);
 
   const promptInstall = useCallback(async () => {
-    if (!deferred) return false;
-    await deferred.prompt();
-    const choice = await deferred.userChoice;
-    setDeferred(null);
+    const ev = globalDeferred || deferred;
+    if (!ev) return false;
+    await ev.prompt();
+    const choice = await ev.userChoice;
+    globalDeferred = null;
+    emit();
     return choice.outcome === "accepted";
   }, [deferred]);
 
