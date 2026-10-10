@@ -5,7 +5,8 @@
 - [ ] Abandoned cart reminder
 - [ ] Combo offer
 - [ ] Courier booking (Steadfast/Pathao) — needs API key
-- [ ] SMS/WhatsApp order notifications — needs SMS provider
+- [x] WhatsApp/SMS order messages (one tap by admin)
+- [ ] Fully automatic SMS — needs SMS provider API key
 - [ ] Delivery charge by area
 - [ ] Reviews only from real buyers
 - [ ] Support/FAQ page
