@@ -952,8 +952,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      order_tracking_id: { Args: { _id: string }; Returns: string }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      track_order: { Args: { _tracking_id: string }; Returns: Json }
       validate_coupon: {
         Args: { _code: string; _subtotal: number }
         Returns: number
