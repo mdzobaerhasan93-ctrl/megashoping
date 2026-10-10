@@ -24,6 +24,8 @@ export default function ProductDetail() {
   const [selectedSize, setSelectedSize] = useState<string | undefined>(undefined);
   const [showShareMenu, setShowShareMenu] = useState(false);
   const related = useRelatedProducts(product?.category || "", product?.id || "");
+  const navigate = useNavigate();
+
 
   // Capture referral code from URL
   useEffect(() => {
@@ -55,7 +57,6 @@ export default function ProductDetail() {
     ? Math.round(((product.price - product.discountPrice) / product.price) * 100)
     : 0;
 
-  const navigate = useNavigate();
   const handleAdd = () => {
     if (product.sizes && product.sizes.length > 0 && !selectedSize) {
       toast.error("Please select a size");
