@@ -735,9 +735,26 @@ function OrdersTab() {
     const { error } = await supabase.from("orders").update({ [field]: value }).eq("id", id);
     if (error) toast.error(error.message);
     else {
-      toast.success("Updated");
       setOrders(orders.map((o) => (o.id === id ? { ...o, [field]: value } : o)));
       if (selectedOrder?.id === id) setSelectedOrder((prev: any) => ({ ...prev, [field]: value }));
+      const o = orders.find((x) => x.id === id);
+      const texts: Record<string, string> = {
+        confirmed: "আপনার অর্ডারটি কনফার্ম হয়েছে ✅",
+        shipped: "আপনার অর্ডারটি পাঠানো হয়েছে 🚚 শীঘ্রই পৌঁছে যাবে।",
+        delivered: "আপনার অর্ডারটি ডেলিভারি হয়েছে 🎉 কেনাকাটার জন্য ধন্যবাদ!",
+      };
+      if (field === "order_status" && o?.phone && texts[value]) {
+        const digits = String(o.phone).replace(/\D/g, "");
+        const intl = digits.startsWith("880") ? digits : `88${digits}`;
+        const msg = `প্রিয় ${o.full_name},\n${texts[value]}\nট্র্যাকিং আইডি: ${o.tracking_id}\nট্র্যাক করুন: ${window.location.origin}/track-order\n— Mega Multi Shop`;
+        toast.success("Updated — কাস্টমারকে জানান", {
+          duration: 15000,
+          action: { label: "WhatsApp", onClick: () => window.open(`https://wa.me/${intl}?text=${encodeURIComponent(msg)}`, "_blank") },
+          cancel: { label: "SMS", onClick: () => { window.location.href = `sms:${digits}?body=${encodeURIComponent(msg)}`; } },
+        });
+      } else {
+        toast.success("Updated");
+      }
     }
   };
 
