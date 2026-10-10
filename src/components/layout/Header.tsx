@@ -5,6 +5,7 @@ import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { categories } from "@/data/categories";
 import ImageSearchDialog from "@/components/search/ImageSearchDialog";
+import AppDownloadButton from "@/components/layout/AppDownloadButton";
 
 export default function Header() {
   const { totalItems } = useCart();
