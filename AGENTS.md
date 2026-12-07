@@ -1,0 +1,1 @@
+Serve public product-review reads from a column-projected view while keeping base rows owner/admin-scoped, because visitors need displayable reviews without access to reviewer identifiers.

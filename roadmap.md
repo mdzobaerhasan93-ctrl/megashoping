@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Fix selected password and public-data access findings
 - [x] Protect customer order details (orders no longer publicly readable)
 - [ ] One-tap order from product page
 - [ ] Recent order pop-up (real orders only)

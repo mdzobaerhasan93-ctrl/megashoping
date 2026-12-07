@@ -948,6 +948,45 @@ export type Database = {
       }
     }
     Views: {
+      customer_visible_reviews: {
+        Row: {
+          comment: string | null
+          created_at: string | null
+          id: string | null
+          images: string[] | null
+          product_id: string | null
+          rating: number | null
+          user_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string | null
+          created_at?: string | null
+          id?: string | null
+          images?: string[] | null
+          product_id?: string | null
+          rating?: number | null
+          user_name?: string | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string | null
+          id?: string | null
+          images?: string[] | null
+          product_id?: string | null
+          rating?: number | null
+          user_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reseller_shops: {
         Row: {
           shop_name: string | null

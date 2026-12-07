@@ -386,11 +386,18 @@ function ReviewsSection({ productId }: { productId: string }) {
     queryKey: ["reviews", productId],
     queryFn: async () => {
       const { data } = await supabase
-        .from("reviews")
+        .from("customer_visible_reviews")
         .select("*")
         .eq("product_id", productId)
         .order("created_at", { ascending: false });
-      return data || [];
+      return (data ?? []).map((review) => ({
+        ...review,
+        id: review.id ?? "",
+        user_name: review.user_name ?? "Customer",
+        rating: review.rating ?? 0,
+        created_at: review.created_at ?? "",
+        images: review.images ?? [],
+      }));
     },
     staleTime: 2 * 60 * 1000,
   });
