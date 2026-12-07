@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.4"
   }
   public: {
     Tables: {
@@ -24,6 +24,7 @@ export type Database = {
           sort_order: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -55,6 +56,7 @@ export type Database = {
           reseller_id: string
           reseller_name: string | null
         }
+        ComputedFields: never
         Insert: {
           commission_amount: number
           created_at?: string | null
@@ -88,6 +90,7 @@ export type Database = {
           min_order: number
           value: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -119,6 +122,7 @@ export type Database = {
           referrer: string | null
           source_platform: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_type?: string | null
@@ -160,6 +164,7 @@ export type Database = {
           metadata_enabled: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           affiliate_enabled?: boolean
           api_enabled?: boolean
@@ -201,6 +206,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -234,6 +240,7 @@ export type Database = {
           quantity: number
           selected_size: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -299,6 +306,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           address: string
           city: string
@@ -365,6 +373,7 @@ export type Database = {
           note: string | null
           order_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           admin_id: string
@@ -430,8 +439,9 @@ export type Database = {
           source_url: string | null
           stock: number
           updated_at: string
-          variations: Json
+          variations: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           affiliate_url?: string | null
           base_price?: number | null
@@ -468,7 +478,7 @@ export type Database = {
           source_url?: string | null
           stock?: number
           updated_at?: string
-          variations?: Json
+          variations?: NonNullable<Json>
         }
         Update: {
           affiliate_url?: string | null
@@ -506,7 +516,7 @@ export type Database = {
           source_url?: string | null
           stock?: number
           updated_at?: string
-          variations?: Json
+          variations?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -528,6 +538,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           area?: string | null
@@ -580,6 +591,7 @@ export type Database = {
           user_id: string
           view_count: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string | null
@@ -620,6 +632,7 @@ export type Database = {
           order_id: string | null
           reseller_id: string
         }
+        ComputedFields: never
         Insert: {
           commission_amount?: number
           created_at?: string
@@ -653,6 +666,7 @@ export type Database = {
           note: string | null
           reseller_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -680,6 +694,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           created_at?: string
@@ -710,6 +725,7 @@ export type Database = {
           status: string
           transaction_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           id?: string
@@ -745,6 +761,7 @@ export type Database = {
           user_id: string | null
           user_name: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -791,6 +808,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address: string
           area?: string | null
@@ -830,6 +848,7 @@ export type Database = {
           updated_by: string | null
           value: string | null
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
@@ -850,6 +869,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
@@ -869,6 +889,7 @@ export type Database = {
           product_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -902,6 +923,7 @@ export type Database = {
           reseller_id: string
           withdrawal_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           admin_id: string
@@ -931,6 +953,7 @@ export type Database = {
           shop_name: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           shop_name?: string | null
           user_id?: string | null
@@ -943,7 +966,7 @@ export type Database = {
       }
     }
     Functions: {
-      fluctuate_prices: { Args: never; Returns: undefined }
+      fluctuate_prices: { Args: Record<PropertyKey, never>; Returns: undefined }
       has_admin_access: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
@@ -953,7 +976,7 @@ export type Database = {
         Returns: boolean
       }
       order_tracking_id: { Args: { _id: string }; Returns: string }
-      show_limit: { Args: never; Returns: number }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       track_order: { Args: { _tracking_id: string }; Returns: Json }
       validate_coupon: {
